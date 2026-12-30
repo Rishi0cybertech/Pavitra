@@ -51,9 +51,12 @@ sudo venv/bin/python3 wavetrace.py
 
 ---
 
-## 🎯 NETRA — Virtual Attack Labs
+## 🎯 NETRA & Zoloto Enterprise Cyber Range
 
-Six isolated, deliberately vulnerable environments for hands-on practice — from OWASP Top 10 web vulnerabilities to a fully original command injection app built from scratch. Every lab runs in its own Docker container, reachable only from `localhost`.
+Seven isolated, localhost-only environments for hands-on cybersecurity learning — from OWASP Top 10 containers and custom live-streamed labs to **Zoloto Sandbox**, a Google-style simulated company spanning **15 enterprise domains** (`zoloto.com`, `mail.zoloto.com`, `drive.zoloto.com`, `cloud.zoloto.com`, `accounts.zoloto.com`, `pay.zoloto.com`, `admin.zoloto.com`, `vault.zoloto.com`, etc.).
+
+- **Role Gate:** Choose **Red Team** (manual attacks), **Blue Team** (defend against automated Red Team attacks), or **Normal User** (both Red and Blue automated live for student observation).
+- **DRISHTI AI Mentor:** Resizable step-by-step local dialogue panel (English & Hindi) explaining **Why/Reason**, **Technique**, and **Impact**.
 
 ```bash
 python3 netra.py
@@ -63,21 +66,24 @@ python3 netra.py
 
 ---
 
-## 🌐 Browser Suite & Cross-Platform Quick Start (Windows & Linux)
+## 🌐 Browser Suite (Next.js) & Cross-Platform Quick Start (Windows & Linux)
 
-Run every tool from your browser at **`http://127.0.0.1:5050`** or directly from your terminal with built-in permission prompts and real-time output:
+Run every tool from the Next.js Browser Control Center at **`http://127.0.0.1:5050`** or directly from your terminal with built-in permission prompts and real-time output:
 
 ```bash
 git clone https://github.com/Rishi0cybertech/Pavitra.git
 cd Pavitra
 
-# Option 1: Single unified environment (Linux / macOS)
+# Option 1: Single unified Python environment (Linux / macOS)
 python3 -m venv venv && source venv/bin/activate
 pip install -r requirements.txt
 
-# Option 1: Single unified environment (Windows PowerShell)
+# Option 1: Single unified Python environment (Windows PowerShell)
 python -m venv venv; .\venv\Scripts\Activate.ps1
 pip install -r requirements.txt
+
+# Build the Next.js frontend (Node.js 18+ & npm; also auto-built by pavitra.py --web if missing)
+cd frontend && npm install && npm run build && cd ..
 
 # Launch the Browser Control Center (http://127.0.0.1:5050)
 python pavitra.py --web
@@ -86,7 +92,7 @@ python pavitra.py --web
 python pavitra.py                                      # Interactive menu
 python pavitra.py npath 127.0.0.1 --report             # NPath from terminal
 python pavitra.py wavetrace -i lo -c 25 --report       # WaveTrace (auto-requests OS permission if needed)
-python pavitra.py netra --health                       # NETRA 6-lab health check
+python pavitra.py netra --health                       # NETRA 7-lab health check
 ```
 
 <details>
@@ -104,7 +110,7 @@ cd ..\WaveTrace; python -m venv venv; .\venv\Scripts\Activate.ps1; pip install -
 cd ..\Netra; python -m venv venv; .\venv\Scripts\Activate.ps1; pip install -r requirements.txt
 ```
 
-- **System tools:** Install `nmap`, `tshark` (Wireshark CLI + Npcap on Windows), and `docker` for NETRA containers.
+- **System tools:** Install `node` (18+) + `npm` for the Next.js frontend, plus `nmap`, `tshark` (Wireshark CLI + Npcap on Windows), and `docker` for NETRA containers.
 
 </details>
 
@@ -112,11 +118,11 @@ cd ..\Netra; python -m venv venv; .\venv\Scripts\Activate.ps1; pip install -r re
 
 ## 🧩 How They Connect
 
-A single walkthrough across all three tools:
+A single walkthrough across all tools:
 
-1. **NETRA** — practice exploiting an exposed FTP server with anonymous login, watch the real attack stream live in the browser
-2. **NPath** — scan the same host, watch port 21 get flagged CRITICAL with the exact CVE and remediation steps
-3. **WaveTrace** — capture the network traffic during the exploit, see the plaintext FTP credentials pass across the wire in real time
+1. **NETRA & Zoloto** — practice exploiting an exposed service or step inside the 15-domain Zoloto company as Red, Blue, or Normal User guided by **DRISHTI AI**
+2. **NPath** — scan the host, watch risky open ports get flagged CRITICAL with the exact CVE and remediation steps
+3. **WaveTrace** — capture live network traffic, see cleartext credentials or probes cross the wire in real time
 
 Same vulnerability, three angles: exploit it, detect it, watch it happen on the wire.
 
@@ -126,13 +132,14 @@ Same vulnerability, three angles: exploit it, detect it, watch it happen on the 
 
 ```
 Pavitra/
+├── frontend/            # Next.js (App Router + TypeScript) suite UI + Zoloto & DRISHTI AI
 ├── pavitra.py           # Unified cross-platform CLI & Browser launcher
-├── pavitra_web.py       # Localhost Browser Suite (http://127.0.0.1:5050)
+├── pavitra_web.py       # Localhost Flask API + static Next.js host (http://127.0.0.1:5050)
 ├── pavitra_platform.py  # Windows & Linux binary/venv/privilege discovery
-├── requirements.txt     # Unified dependencies for cross-platform install
+├── requirements.txt     # Unified Python dependencies for cross-platform install
 ├── NPATH/               # Network scanner + PDF intelligence reports
 ├── WaveTrace/           # Live packet capture + protocol intelligence
-├── Netra/               # Virtual attack labs, 6 environments + lab_security
+├── Netra/               # Virtual attack labs (7 environments), Zoloto engine, DRISHTI mentor
 └── README.md            # This file
 ```
 

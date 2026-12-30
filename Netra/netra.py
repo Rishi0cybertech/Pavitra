@@ -7,7 +7,7 @@ from rich import box
 from rich.console import Console
 from rich.markup import escape
 from rich.panel import Panel
-from rich.prompt import IntPrompt
+from rich.prompt import Confirm, IntPrompt
 from rich.table import Table
 
 console = Console()
@@ -92,6 +92,18 @@ LABS = [
         "difficulty": "Beginner → Intermediate",
         "hint": "Run: python3 cmdinj_lab.py — try: 127.0.0.1; whoami",
     },
+    {
+        "name": "Zoloto Sandbox",
+        "category": "15-Domain Company (Red / Blue / Normal + DRISHTI)",
+        "url": "http://127.0.0.1:5050/zoloto/",
+        "port": 5050,
+        "service_port": None,
+        "container": None,
+        "docker_cmd": None,
+        "script": None,
+        "difficulty": "Beginner → Advanced",
+        "hint": "Run: python3 pavitra.py --web (from repo root), then choose your role!",
+    },
 ]
 
 
@@ -159,7 +171,7 @@ def show_banner():
 
 def show_lab_table(health_rows: list[dict], docker_err: str | None):
     table = Table(
-        title="Available Labs (6 Total — Localhost Only)",
+        title=f"Available Labs ({len(LABS)} Total — Localhost Only)",
         box=box.DOUBLE_EDGE,
         title_style="bold magenta",
         header_style="bold white on dark_magenta",
@@ -219,7 +231,23 @@ def print_health_report():
             console.print(f"  python3 {script}")
         console.print()
     if not stopped_containers and not missing_scripts and not docker_err:
-        console.print("[bold green]✔ All 6 NETRA labs and containers are UP.[/bold green]\n")
+        console.print(f"[bold green]✔ All {len(LABS)} NETRA labs and containers are UP.[/bold green]\n")
+
+
+def _ask_zoloto_role() -> tuple[str, bool]:
+    console.print(Panel(
+        "[bold cyan]Choose your Zoloto Sandbox Role before entering:[/bold cyan]\n\n"
+        "  [bold red]1. Red Team[/bold red]    — Attack 15 Zoloto domains manually (Blue telemetry reacts)\n"
+        "  [bold blue]2. Blue Team[/bold blue]   — Defend Zoloto manually (Red attacks run automatically)\n"
+        "  [bold green]3. Normal User[/bold green] — Browse Zoloto like Google while Red & Blue teams automate live!",
+        border_style="cyan",
+        title="[bold]ZOLOTO ROLE GATE[/bold]"
+    ))
+    role_choice = IntPrompt.ask("[bold yellow]Select role (1-3)[/bold yellow]", default=3)
+    role_map = {1: "red", 2: "blue", 3: "normal"}
+    role = role_map.get(role_choice, "normal")
+    guided = Confirm.ask("[bold yellow]Enable DRISHTI AI step-by-step mentor?[/bold yellow]", default=True)
+    return role, guided
 
 
 def show_lab_detail(entry: dict):
@@ -236,6 +264,8 @@ def show_lab_detail(entry: dict):
 
     if not entry["web_up"]:
         console.print("\n[bold yellow]⚠ Lab web interface is not listening yet.[/bold yellow]")
+        if lab["name"] == "Zoloto Sandbox":
+            console.print("  Start Control Center: [white]python3 ../pavitra.py --web[/white]")
         if lab["container"] and entry["container_up"] is False:
             console.print(f"  Start container : [white]docker start {lab['container']}[/white]")
             console.print(f"  Or create once  : [dim]{lab['docker_cmd']}[/dim]")
@@ -251,6 +281,10 @@ def show_lab_detail(entry: dict):
         )
 
     url = lab["url"]
+    if lab["name"] == "Zoloto Sandbox":
+        role, guided = _ask_zoloto_role()
+        url = f"{url}?role={role}&guided={'1' if guided else '0'}"
+
     if not url.startswith("http://127.0.0.1:"):
         console.print("[red]Blocked non-localhost lab URL.[/red]")
         return

@@ -6,7 +6,7 @@
 
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://python.org)
 [![Docker](https://img.shields.io/badge/Docker-Isolated-2496ED?style=for-the-badge&logo=docker&logoColor=white)]()
-[![Labs](https://img.shields.io/badge/Labs-6-D946EF?style=for-the-badge)]()
+[![Labs](https://img.shields.io/badge/Labs-7-D946EF?style=for-the-badge)]()
 [![Status](https://img.shields.io/badge/Status-Active-00E676?style=for-the-badge)]()
 
 *Part of the Pavitra Security Suite*
@@ -17,9 +17,9 @@
 
 ## 🤔 What Is NETRA?
 
-NETRA is a set of isolated, deliberately vulnerable environments for hands-on cybersecurity practice. Every lab runs in its own Docker container — fully cut off from your host machine and from every other lab — so mistakes cost nothing and experimentation is safe.
+NETRA is a set of isolated, deliberately vulnerable environments for hands-on cybersecurity practice. Every lab runs on `localhost` or in its own Docker container — fully cut off from external networks — so mistakes cost nothing and experimentation is safe.
 
-This isn't a slide deck about vulnerabilities. You perform the actual attack, see the actual result, and understand why the misconfiguration matters — the same way you'd encounter it on a real network.
+This isn't a slide deck about vulnerabilities. You perform the actual attack, defend against real-time simulated threats in the Zoloto Enterprise Cyber Range, and understand *why* every misconfiguration matters.
 
 ---
 
@@ -33,9 +33,10 @@ This isn't a slide deck about vulnerabilities. You perform the actual attack, se
 <tr><td>4</td><td><b>Open Redis</b></td><td>Unauthenticated database access</td><td><code>:5002</code></td><td>Custom-built NETRA GUI</td></tr>
 <tr><td>5</td><td><b>SSH Brute Force</b></td><td>Weak credential exploitation</td><td><code>:5003</code></td><td>Custom-built, live SSE streaming</td></tr>
 <tr><td>6</td><td><b>Command Injection</b></td><td>Unsanitized shell input (CWE-78)</td><td><code>:5004</code></td><td>Fully original vulnerable app</td></tr>
+<tr><td>7</td><td><b>Zoloto Sandbox</b></td><td>15-domain Google-style company (Red / Blue / Normal User + DRISHTI AI)</td><td><code>:5050/zoloto/</code></td><td>Full simulated enterprise cyber range built for Pavitra</td></tr>
 </table>
 
-**Honest attribution:** Labs 1–2 run proven, industry-standard vulnerable images used across the security training world — nothing about the vulnerabilities themselves was built here. Labs 3–6 have interfaces and/or logic built specifically for NETRA, since services like raw FTP, Redis, and SSH don't ship with a browser GUI at all. Lab 6 is the only fully original vulnerable *application* — written from scratch as a deliberately unsafe "network diagnostic tool."
+**Honest attribution:** Labs 1–2 run proven, industry-standard vulnerable images used across the security training world — nothing about the vulnerabilities themselves was built here. Labs 3–5 wrap real protocol servers with custom NETRA interfaces, Lab 6 is an original vulnerable Flask app, and Lab 7 (**Zoloto Sandbox**) is an original 15-domain simulated Google-scale enterprise with Red Team, Blue Team, automated Red vs. Blue student mode, and the local resizable **DRISHTI AI** mentor.
 
 ---
 
@@ -83,11 +84,14 @@ python3 cmdinj_lab.py  # :5004
 
 ```
 Netra/
-├── netra.py          # CLI dashboard — lists and launches every lab
-├── ftp_lab.py         # Anonymous FTP exploit, live streamed
-├── redis_lab.py        # Unauthenticated Redis exploit, live streamed
-├── ssh_lab.py          # SSH weak-credential brute force, live streamed
-├── cmdinj_lab.py       # Original command injection app, live streamed
+├── netra.py          # CLI dashboard — lists and launches every lab (incl. Zoloto role prompt)
+├── zoloto_engine.py  # 15-domain Zoloto company sandbox (Red / Blue / Normal Student automation)
+├── drishti_ai.py     # Local bilingual (EN/HI) AI step mentor for Zoloto learners
+├── lab_security.py   # Shared localhost/CSRF/DNS-rebinding/SSRF guard
+├── ftp_lab.py        # Anonymous FTP exploit, live streamed
+├── redis_lab.py      # Unauthenticated Redis exploit, live streamed
+├── ssh_lab.py        # SSH weak-credential brute force, live streamed
+├── cmdinj_lab.py     # Original command injection app, live streamed
 ├── venv/
 └── README.md
 ```

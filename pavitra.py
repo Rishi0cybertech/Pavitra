@@ -8,6 +8,8 @@ import argparse
 import importlib.util
 import json
 from pathlib import Path
+import os
+import shutil
 import socket
 import subprocess
 import sys
@@ -72,6 +74,28 @@ def _port_open(port: int) -> bool:
         return sock.connect_ex(("127.0.0.1", port)) == 0
 
 
+def _ensure_frontend_built() -> None:
+    """Build frontend/out static export automatically if missing and npm is installed."""
+    frontend_dir = ROOT_DIR / "frontend"
+    out_index = frontend_dir / "out" / "index.html"
+    if out_index.exists() or not (frontend_dir / "package.json").exists():
+        return
+
+    npm_bin = shutil.which("npm")
+    if not npm_bin:
+        print("[!] Note: npm not found; serving fallback portal until `cd frontend && npm install && npm run build`.")
+        return
+
+    env = os.environ.copy()
+    env["NEXT_EXPORT"] = "1"
+    if not (frontend_dir / "node_modules").exists():
+        print("[*] Installing Next.js frontend dependencies in frontend/ ...")
+        subprocess.run([npm_bin, "install"], cwd=str(frontend_dir), env=env, check=False)
+
+    print("[*] Building Next.js frontend static export (frontend/out) ...")
+    subprocess.run([npm_bin, "run", "build"], cwd=str(frontend_dir), env=env, check=False)
+
+
 def launch_web(open_browser: bool = True):
     if _port_open(5050):
         print(f"[*] Pavitra Browser Suite is already running at {WEB_URL}")
@@ -79,6 +103,7 @@ def launch_web(open_browser: bool = True):
             webbrowser.open(WEB_URL)
         return 0
 
+    _ensure_frontend_built()
     web_py = _find_web_python()
     web_script = str(ROOT_DIR / "pavitra_web.py")
     print(f"[*] Starting Pavitra Browser Suite on {WEB_URL} ...")

@@ -57,7 +57,9 @@ Pavitra/
 │
 ├── Netra/
 │   ├── lab_security.py        # Shared localhost/CSRF/DNS-rebinding/SSRF guard
-│   ├── netra.py               # CLI dashboard — lists all 6 labs + --health check
+│   ├── netra.py               # CLI dashboard — lists all 7 labs + Zoloto role gate + --health
+│   ├── zoloto_engine.py       # 15-domain Google-style Zoloto cyber range (Red/Blue/Normal)
+│   ├── drishti_ai.py          # Local bilingual (EN/HI) AI step mentor + Q&A engine
 │   ├── ftp_lab.py             # Custom Flask GUI (:5001) — anonymous FTP (:2121)
 │   ├── redis_lab.py           # Custom Flask GUI (:5002) — unauthenticated Redis (:6379)
 │   ├── ssh_lab.py             # Custom Flask GUI (:5003) — SSH brute force (:2222), SSE
@@ -65,8 +67,16 @@ Pavitra/
 │   ├── requirements.txt
 │   └── README.md
 │
+├── frontend/                  # Entire suite frontend in Next.js (App Router + TypeScript)
+│   ├── package.json           # Node.js 18+ build (`npm install && npm run build` -> out/)
+│   ├── next.config.mjs        # Static export (`out/`) + dev API rewrites to :5050
+│   └── src/
+│       ├── lib/api.ts         # Typed API client + auto X-Lab-Token fetching
+│       ├── components/        # Navbar, PermissionModal, DrishtiAssistant, ZolotoWorkspace
+│       └── app/               # /, /npath/, /wavetrace/, /netra/, /zoloto/
+│
 ├── pavitra.py                 # Unified Windows/Linux terminal & browser launcher
-├── pavitra_web.py             # Localhost Browser Suite (127.0.0.1:5050)
+├── pavitra_web.py             # Localhost Flask API + Next.js static server (127.0.0.1:5050)
 ├── pavitra_platform.py        # Cross-platform binary/venv/privilege helpers
 ├── requirements.txt           # Unified cross-platform Python dependencies
 ├── README.md                  # Root suite-level README
@@ -166,9 +176,9 @@ Expect `12 ['ARP', 'DNS', 'FTP', 'HTTP', 'ICMP', 'ICMPV6', 'MDNS', 'NTP', 'TCP',
 ## 5. NETRA — Detailed State
 
 ### What it does
-Six isolated, deliberately vulnerable environments for hands-on exploitation practice, plus a CLI dashboard (`netra.py`) with live health checks (`--health`) for Docker containers and local lab ports.
+Seven isolated, deliberately vulnerable environments for hands-on exploitation and cyber defense practice, plus a CLI dashboard (`netra.py`) with live health checks (`--health`) for Docker containers and local lab ports.
 
-### The Six Labs
+### The Seven Labs
 
 | # | Lab | Port | Category | Build Origin |
 |---|-----|------|----------|---------------|
@@ -178,18 +188,20 @@ Six isolated, deliberately vulnerable environments for hands-on exploitation pra
 | 4 | Open Redis | 5002 (GUI) / 6379 (service) | Unauthenticated database access | Underlying service pre-built (official `redis` image); **web GUI custom-built** |
 | 5 | SSH Brute Force | 5003 (GUI) / 2222 (service) | Weak credential exploitation | Underlying service pre-built (`rastasheep/ubuntu-sshd`); **GUI + brute-force logic custom (`paramiko`, SSE)** |
 | 6 | Command Injection | 5004 | Unsanitized shell input (CWE-78) | **Fully original** — deliberately vulnerable Flask ping app (`shell=True`) |
+| 7 | Zoloto Sandbox | 5050 (`/zoloto/`) | 15-domain Google-style company (`red` / `blue` / `normal` + DRISHTI AI) | **Fully original** — 15 simulated domains (`zoloto_engine.py`) + local mentor (`drishti_ai.py`) served via Next.js (`frontend/`) |
 
 ### Security Hardening (`lab_security.py`) & Bug Fixes
-All 4 custom Flask labs (`ftp_lab.py`, `redis_lab.py`, `ssh_lab.py`, `cmdinj_lab.py`) now share `Netra/lab_security.py`:
+All 4 custom Flask labs (`ftp_lab.py`, `redis_lab.py`, `ssh_lab.py`, `cmdinj_lab.py`) plus `pavitra_web.py` share `Netra/lab_security.py`:
 - **Strict localhost binding:** All Flask apps bind to `127.0.0.1` (`debug=False`), never `0.0.0.0`.
-- **Per-session CSRF + Origin / `Sec-Fetch-Site` validation:** Prevents drive-by browser exploitation (especially critical for `cmdinj_lab.py` CWE-78).
+- **Per-session CSRF + Origin / `Sec-Fetch-Site` validation:** Prevents drive-by browser exploitation (especially critical for `cmdinj_lab.py` CWE-78 and `pavitra_web.py` action APIs). Next.js fetches `/api/session` dynamically for `X-Lab-Token`.
 - **DNS Rebinding protection:** `@app.before_request` rejects non-`127.0.0.1`/`localhost` `Host` headers (`403`).
 - **Security headers:** Sets `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `Cache-Control: no-store`, `Cross-Origin-Resource-Policy: same-origin`, and strict `Content-Security-Policy`.
+- **Next.js Suite Frontend (`frontend/`):** Static export (`npm install && npm run build` -> `frontend/out/`) served on the same origin by `pavitra_web.py` across `/`, `/npath/`, `/wavetrace/`, `/netra/`, and `/zoloto/`.
 - **Lab-specific bug fixes:**
   - `ftp_lab.py`: Fixed GUI port `5000 → 5001`, disabled `debug=True`, defaulted target FTP port to `2121` (container port, selectable `2121`/`21`), restricted target host to loopback (prevents SSRF), switched SSE to JSON payloads with clean `done` closure, and closed FTP sockets in `finally`.
   - `redis_lab.py`: Added live `127.0.0.1:6379` status banner, SSE streaming (`/exploit/stream`), 3-state error classification (`vulnerable`/`auth_required`/`error`), bounded `scan_iter` (`MAX_DISPLAY_KEYS=200`), type-aware key inspection (`string`/`list`/`set`/`hash`/`zset`), binary-safe UTF-8 decoding, and `client.close()` cleanup.
   - `ssh_lab.py`: Closed `paramiko.SSHClient()` in `finally` (fixes transport leak) and set `allow_agent=False, look_for_keys=False` so personal SSH keys are never leaked.
-  - `netra.py`: Updated `LABS` to include all 6 labs accurately and added `--health` (`docker ps` + TCP port reachability).
+  - `netra.py`: Lists all 7 labs accurately, includes `--health`, and prompts for Zoloto role selection (`red`/`blue`/`normal`) + guided/solo choice before opening `http://127.0.0.1:5050/zoloto/`.
 
 ### Setup Commands (localhost-bound reference)
 ```bash
@@ -239,21 +251,21 @@ A concept discussed but not yet built: **labs that require using NPath or WaveTr
 2. **Decide on NPath lab-port entries** — confirm whether `port_intel.json` should remain strictly standard real-world services (current choice) or add optional NETRA-aware notes for ports `3000`, `5001–5004`, `8081`.
 3. **Standardize branch workflow across all three sub-projects** — `main` currently holds all three sub-projects while `dev` is behind; align or retire stale branches cleanly.
 
-### Longer-Term Roadmap — Additional Planned Tools (Not Yet Started)
+### Longer-Term Roadmap — Additional Planned Tools
 
-These were discussed and scoped at a conceptual level earlier in the project's history but have **zero implementation** — no code, no files, no directories exist for any of them yet. Listed here so they aren't lost, and so a future session doesn't need to re-derive this plan from scratch.
-
-- **SQLSense** — a planned fourth suite tool wrapping `sqlmap`, following the exact same pattern established by NPath (wrap a powerful but beginner-hostile tool, enrich its output with plain-English explanations, generate a professional PDF).
-- **WebProbe** — a planned tool wrapping `nikto` (the web server vulnerability scanner), same wrap-and-explain pattern as NPath.
-- **DRISHTI** — a planned bilingual **Hindi and English** AI assistant layer intended to sit across the entire Pavitra suite to explain findings naturally for Indian beginner learners.
+- **SQLSense** — a planned suite tool wrapping `sqlmap` (not yet started), following the same pattern established by NPath.
+- **WebProbe** — a planned tool wrapping `nikto` (not yet started), same wrap-and-explain pattern as NPath.
+- **DRISHTI (v1 Local Implemented in `Netra/drishti_ai.py`)** — first local bilingual (**English & Hindi**) step-by-step mentor now active inside the Zoloto 15-domain cyber range (resizable dialogue box covering Why/Reason, Technique, Impact, and Q&A); future expansion aims to integrate optional LLM backends across NPath, WaveTrace, and all NETRA labs.
 
 ---
 
 ## 8. Quick Reference — Running Everything
 
 ```bash
+# Build Next.js UI once (auto-built on launch if npm is available)
+cd Pavitra/frontend && npm install && npm run build && cd ..
+
 # Unified Browser Portal (Windows & Linux — http://127.0.0.1:5050)
-cd Pavitra
 python3 pavitra.py --web
 
 # Unified Terminal Launcher (Windows & Linux)

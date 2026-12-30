@@ -21,8 +21,10 @@ ROOT_DIR = Path(__file__).resolve().parent
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
+from Netra.drishti_ai import answer_question, get_step_guidance
 from Netra.lab_security import LOCAL_BIND_HOST, configure_lab_security, verify_lab_request
 from Netra.netra import LABS as NETRA_LABS, collect_health
+from Netra.zoloto_engine import DOMAIN_MAP, ZOLOTO_SANDBOX
 from pavitra_platform import (
     build_wavetrace_command,
     find_binary,
@@ -33,6 +35,7 @@ from pavitra_platform import (
 )
 
 WEB_PORT = 5050
+FRONTEND_OUT = ROOT_DIR / "frontend" / "out"
 NPATH_REPORTS_DIR = ROOT_DIR / "NPATH" / "reports"
 WAVETRACE_REPORTS_DIR = ROOT_DIR / "WaveTrace" / "reports"
 
@@ -741,7 +744,18 @@ loadReports();
 
 @app.route("/")
 def index():
+    next_index = FRONTEND_OUT / "index.html"
+    if next_index.exists():
+        return send_from_directory(str(FRONTEND_OUT), "index.html")
     return render_template_string(HTML_PORTAL, lab_token=LAB_TOKEN)
+
+
+@app.route("/api/session")
+def api_session():
+    sec_fetch = (request.headers.get("Sec-Fetch-Site") or "").lower()
+    if sec_fetch and sec_fetch not in {"same-origin", "same-site", "none"}:
+        abort(403, description="Cross-site session request blocked.")
+    return jsonify({"lab_token": LAB_TOKEN})
 
 
 @app.route("/api/system")
@@ -964,9 +978,202 @@ def api_report_download(tool: str, filename: str):
     return send_from_directory(str(base_dir), filename, as_attachment=True, mimetype="application/pdf")
 
 
+# ── Zoloto 15-Domain Sandbox & DRISHTI Local AI ──────────────────────────────
+
+@app.route("/api/zoloto/state")
+def api_zoloto_state():
+    return jsonify(ZOLOTO_SANDBOX.snapshot())
+
+
+@app.route("/api/zoloto/role", methods=["POST"])
+def api_zoloto_role():
+    ok, err = verify_lab_request(LAB_TOKEN, WEB_PORT)
+    if not ok:
+        abort(403, description=err)
+    payload = request.get_json(silent=True) or {}
+    role = payload.get("role", "normal")
+    guided = bool(payload.get("guided", True))
+    try:
+        state = ZOLOTO_SANDBOX.set_role(role, guided=guided)
+        return jsonify(state)
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+
+
+@app.route("/api/zoloto/tick", methods=["POST"])
+def api_zoloto_tick():
+    ok, err = verify_lab_request(LAB_TOKEN, WEB_PORT)
+    if not ok:
+        abort(403, description=err)
+    return jsonify(ZOLOTO_SANDBOX.tick())
+
+
+@app.route("/api/zoloto/auto", methods=["POST"])
+def api_zoloto_auto():
+    ok, err = verify_lab_request(LAB_TOKEN, WEB_PORT)
+    if not ok:
+        abort(403, description=err)
+    payload = request.get_json(silent=True) or {}
+    return jsonify(ZOLOTO_SANDBOX.toggle_auto(bool(payload.get("enabled", True))))
+
+
+@app.route("/api/zoloto/reset", methods=["POST"])
+def api_zoloto_reset():
+    ok, err = verify_lab_request(LAB_TOKEN, WEB_PORT)
+    if not ok:
+        abort(403, description=err)
+    return jsonify(ZOLOTO_SANDBOX.reset())
+
+
+@app.route("/api/zoloto/red/recon", methods=["POST"])
+def api_zoloto_red_recon():
+    ok, err = verify_lab_request(LAB_TOKEN, WEB_PORT)
+    if not ok:
+        abort(403, description=err)
+    payload = request.get_json(silent=True) or {}
+    try:
+        state, msg = ZOLOTO_SANDBOX.red_recon(payload.get("domain_id", ""))
+        return jsonify({"state": state, "message": msg})
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+
+
+@app.route("/api/zoloto/red/exploit", methods=["POST"])
+def api_zoloto_red_exploit():
+    ok, err = verify_lab_request(LAB_TOKEN, WEB_PORT)
+    if not ok:
+        abort(403, description=err)
+    payload = request.get_json(silent=True) or {}
+    try:
+        state, result = ZOLOTO_SANDBOX.red_exploit(
+            payload.get("domain_id", ""),
+            payload.get("payload", ""),
+        )
+        return jsonify({"state": state, "result": result})
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+
+
+@app.route("/api/zoloto/blue/inspect", methods=["POST"])
+def api_zoloto_blue_inspect():
+    ok, err = verify_lab_request(LAB_TOKEN, WEB_PORT)
+    if not ok:
+        abort(403, description=err)
+    payload = request.get_json(silent=True) or {}
+    try:
+        state, details = ZOLOTO_SANDBOX.blue_inspect(payload.get("domain_id", ""))
+        return jsonify({"state": state, "details": details})
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+
+
+@app.route("/api/zoloto/blue/patch", methods=["POST"])
+def api_zoloto_blue_patch():
+    ok, err = verify_lab_request(LAB_TOKEN, WEB_PORT)
+    if not ok:
+        abort(403, description=err)
+    payload = request.get_json(silent=True) or {}
+    try:
+        state, msg = ZOLOTO_SANDBOX.blue_patch(payload.get("domain_id", ""))
+        return jsonify({"state": state, "message": msg})
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+
+
+@app.route("/api/zoloto/blue/block-ip", methods=["POST"])
+def api_zoloto_blue_block_ip():
+    ok, err = verify_lab_request(LAB_TOKEN, WEB_PORT)
+    if not ok:
+        abort(403, description=err)
+    payload = request.get_json(silent=True) or {}
+    try:
+        state, msg = ZOLOTO_SANDBOX.blue_block_ip(payload.get("ip", ""))
+        return jsonify({"state": state, "message": msg})
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+
+
+@app.route("/api/zoloto/normal/interact", methods=["POST"])
+def api_zoloto_normal_interact():
+    ok, err = verify_lab_request(LAB_TOKEN, WEB_PORT)
+    if not ok:
+        abort(403, description=err)
+    payload = request.get_json(silent=True) or {}
+    try:
+        state, details = ZOLOTO_SANDBOX.normal_interact(
+            payload.get("domain_id", "search"),
+            payload.get("query", ""),
+        )
+        return jsonify({"state": state, "details": details})
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+
+
+@app.route("/api/drishti/guide", methods=["POST"])
+def api_drishti_guide():
+    ok, err = verify_lab_request(LAB_TOKEN, WEB_PORT)
+    if not ok:
+        abort(403, description=err)
+    payload = request.get_json(silent=True) or {}
+    domain_id = payload.get("domain_id", "search")
+    lang = "hi" if payload.get("lang") == "hi" else "en"
+    snap = ZOLOTO_SANDBOX.snapshot()
+    role = payload.get("role") or snap.get("role") or "normal"
+    domain_state = {}
+    for d in snap["domains"]:
+        if d["id"] == domain_id:
+            domain_state = d["state"]
+            break
+    return jsonify(get_step_guidance(role, domain_id, domain_state, lang=lang))
+
+
+@app.route("/api/drishti/ask", methods=["POST"])
+def api_drishti_ask():
+    ok, err = verify_lab_request(LAB_TOKEN, WEB_PORT)
+    if not ok:
+        abort(403, description=err)
+    payload = request.get_json(silent=True) or {}
+    question = str(payload.get("question", ""))[:400]
+    domain_id = payload.get("domain_id", "search")
+    lang = "hi" if payload.get("lang") == "hi" else "en"
+    snap = ZOLOTO_SANDBOX.snapshot()
+    role = payload.get("role") or snap.get("role") or "normal"
+    domain_state = {}
+    for d in snap["domains"]:
+        if d["id"] == domain_id:
+            domain_state = d["state"]
+            break
+    return jsonify(answer_question(question, role, domain_id, domain_state, lang=lang))
+
+
+@app.route("/<path:subpath>")
+def serve_nextjs_static(subpath: str):
+    if subpath.startswith("api/"):
+        abort(404)
+    if not FRONTEND_OUT.exists():
+        abort(404)
+
+    base = FRONTEND_OUT.resolve()
+    clean_sub = subpath.strip("/")
+    candidates = [
+        base / clean_sub,
+        base / clean_sub / "index.html",
+        base / f"{clean_sub}.html",
+        base / "index.html",
+    ]
+    for cand in candidates:
+        resolved = cand.resolve()
+        if not resolved.is_relative_to(base):
+            abort(404)
+        if resolved.exists() and resolved.is_file():
+            rel = resolved.relative_to(base)
+            return send_from_directory(str(base), str(rel))
+    abort(404)
+
+
 def main():
     url = f"http://{LOCAL_BIND_HOST}:{WEB_PORT}"
-    print(f"[*] Pavitra Browser Suite listening strictly on {url}")
+    print(f"[*] Pavitra Browser Suite (Next.js + Flask) listening strictly on {url}")
     print(f"[*] Platform: {system_diagnostics()['os']} | Windows & Linux compatible")
     app.run(host=LOCAL_BIND_HOST, port=WEB_PORT, debug=False, threaded=True)
 
