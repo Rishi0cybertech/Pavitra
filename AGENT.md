@@ -187,7 +187,7 @@ All 4 custom Flask labs (`ftp_lab.py`, `redis_lab.py`, `ssh_lab.py`, `cmdinj_lab
 - **Security headers:** Sets `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `Cache-Control: no-store`, `Cross-Origin-Resource-Policy: same-origin`, and strict `Content-Security-Policy`.
 - **Lab-specific bug fixes:**
   - `ftp_lab.py`: Fixed GUI port `5000 → 5001`, disabled `debug=True`, defaulted target FTP port to `2121` (container port, selectable `2121`/`21`), restricted target host to loopback (prevents SSRF), switched SSE to JSON payloads with clean `done` closure, and closed FTP sockets in `finally`.
-  - `redis_lab.py`: Replaced unbounded `keys("*")` with bounded `scan_iter` (`MAX_DISPLAY_KEYS=200`) and binary-safe UTF-8 decoding (`errors="replace"`).
+  - `redis_lab.py`: Added live `127.0.0.1:6379` status banner, SSE streaming (`/exploit/stream`), 3-state error classification (`vulnerable`/`auth_required`/`error`), bounded `scan_iter` (`MAX_DISPLAY_KEYS=200`), type-aware key inspection (`string`/`list`/`set`/`hash`/`zset`), binary-safe UTF-8 decoding, and `client.close()` cleanup.
   - `ssh_lab.py`: Closed `paramiko.SSHClient()` in `finally` (fixes transport leak) and set `allow_agent=False, look_for_keys=False` so personal SSH keys are never leaked.
   - `netra.py`: Updated `LABS` to include all 6 labs accurately and added `--health` (`docker ps` + TCP port reachability).
 
