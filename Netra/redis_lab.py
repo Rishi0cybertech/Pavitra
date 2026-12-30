@@ -86,7 +86,12 @@ def exploit_write():
         )
         return render_template_string(PAGE, result=result, success=True, lab_token=LAB_TOKEN)
     except Exception as exc:
-        return render_template_string(PAGE, result=f"Connection failed:\n{exc}", success=False, lab_token=LAB_TOKEN)
+        return render_template_string(
+            PAGE,
+            result=f"Connection failed:\n{exc}\n\nHint: Ensure container is running with: docker start netra-nosql",
+            success=False,
+            lab_token=LAB_TOKEN,
+        )
 
 
 @app.route("/exploit/read", methods=["POST"])
@@ -118,7 +123,12 @@ def exploit_read():
             result += f"  {key_str} = {val_str}\n"
         return render_template_string(PAGE, result=result, success=True, lab_token=LAB_TOKEN)
     except Exception as exc:
-        return render_template_string(PAGE, result=f"Connection failed:\n{exc}", success=False, lab_token=LAB_TOKEN)
+        return render_template_string(
+            PAGE,
+            result=f"Connection failed:\n{exc}\n\nHint: Ensure container is running with: docker start netra-nosql",
+            success=False,
+            lab_token=LAB_TOKEN,
+        )
 
 
 if __name__ == "__main__":

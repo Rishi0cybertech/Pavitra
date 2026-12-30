@@ -141,7 +141,8 @@ def exploit_stream():
             except paramiko.AuthenticationException:
                 yield sse_event(f"[-] Failed: {pwd}", "fail")
             except Exception as exc:
-                yield sse_event(f"[!] Connection error: {exc}", "fail", done=True)
+                yield sse_event(f"[!] Connection error: {exc}", "fail")
+                yield sse_event("[*] Hint: Ensure `netra-ssh` is running (`docker start netra-ssh`).", "info", done=True)
                 return
             finally:
                 client.close()

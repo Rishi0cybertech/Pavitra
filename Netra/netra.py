@@ -44,7 +44,14 @@ LABS = [
         "port": 5001,
         "service_port": 2121,
         "container": "netra-ftp",
-        "docker_cmd": "docker run -d --name netra-ftp -p 127.0.0.1:2121:21 fauria/vsftpd",
+        "docker_cmd": (
+            "docker run -d --name netra-ftp -p 127.0.0.1:2121:21 -p 127.0.0.1:21100-21110:21100-21110 "
+            "-e PASV_ADDRESS=127.0.0.1 -e PASV_MIN_PORT=21100 -e PASV_MAX_PORT=21110 "
+            "fauria/vsftpd bash -c \"sed -i 's/anonymous_enable=NO/anonymous_enable=YES/' /etc/vsftpd/vsftpd.conf && "
+            "(grep -q no_anon_password /etc/vsftpd/vsftpd.conf || printf '\\nno_anon_password=YES\\nanon_root=/var/ftp\\n' >> /etc/vsftpd/vsftpd.conf) && "
+            "mkdir -p /var/ftp/pub && printf 'NETRA Anonymous FTP Lab Flag: PAVITRA{anon_ftp_exposed}\\n' > /var/ftp/pub/README_SECRET.txt && "
+            "exec /usr/sbin/run-vsftpd.sh\""
+        ),
         "script": "ftp_lab.py",
         "difficulty": "Beginner",
         "hint": "Run: python3 ftp_lab.py (or CLI: ftp 127.0.0.1 2121)",

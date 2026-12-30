@@ -52,7 +52,7 @@ pip install flask redis paramiko rich
 # Start every lab's container (bound strictly to localhost)
 docker run -d --name netra-web    -p 127.0.0.1:3000:3000 bkimminich/juice-shop
 docker run -d --name netra-sqli   -p 127.0.0.1:8081:80   vulnerables/web-dvwa
-docker run -d --name netra-ftp    -p 127.0.0.1:2121:21   fauria/vsftpd
+docker run -d --name netra-ftp    -p 127.0.0.1:2121:21 -p 127.0.0.1:21100-21110:21100-21110 -e PASV_ADDRESS=127.0.0.1 -e PASV_MIN_PORT=21100 -e PASV_MAX_PORT=21110 fauria/vsftpd bash -c "sed -i 's/anonymous_enable=NO/anonymous_enable=YES/' /etc/vsftpd/vsftpd.conf && (grep -q no_anon_password /etc/vsftpd/vsftpd.conf || printf '\nno_anon_password=YES\nanon_root=/var/ftp\n' >> /etc/vsftpd/vsftpd.conf) && mkdir -p /var/ftp/pub && printf 'NETRA Anonymous FTP Lab Flag: PAVITRA{anon_ftp_exposed}\n' > /var/ftp/pub/README_SECRET.txt && exec /usr/sbin/run-vsftpd.sh"
 docker run -d --name netra-nosql  -p 127.0.0.1:6379:6379 redis:latest
 docker run -d --name netra-ssh    -p 127.0.0.1:2222:22   rastasheep/ubuntu-sshd
 

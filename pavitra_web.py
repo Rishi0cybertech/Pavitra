@@ -40,10 +40,10 @@ ANSI_RE = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
 SAFE_REPORT_RE = re.compile(r"^(?:npath|wavetrace)_report_[0-9_]+\.pdf$")
 
 LAB_SCRIPTS = {
-    "ftp": {"script": "ftp_lab.py", "port": 5001, "name": "Anonymous FTP"},
-    "redis": {"script": "redis_lab.py", "port": 5002, "name": "Open Redis"},
-    "ssh": {"script": "ssh_lab.py", "port": 5003, "name": "SSH Brute Force"},
-    "cmdinj": {"script": "cmdinj_lab.py", "port": 5004, "name": "Command Injection"},
+    "ftp": {"script": "ftp_lab.py", "port": 5001, "name": "Anonymous FTP", "container": "netra-ftp"},
+    "redis": {"script": "redis_lab.py", "port": 5002, "name": "Open Redis", "container": "netra-nosql"},
+    "ssh": {"script": "ssh_lab.py", "port": 5003, "name": "SSH Brute Force", "container": "netra-ssh"},
+    "cmdinj": {"script": "cmdinj_lab.py", "port": 5004, "name": "Command Injection", "container": None},
 }
 
 ALLOWED_CONTAINERS = {
@@ -623,15 +623,28 @@ async function loadNetra() {
     const nameSpan = document.createElement('span');
     nameSpan.textContent = item.name;
     const pill = document.createElement('span');
-    pill.className = 'pill ' + (item.web_up ? 'up' : 'down');
-    pill.textContent = item.web_up ? 'GUI UP' : 'STOPPED';
+    const ready = item.web_up && (item.svc_up === null || item.svc_up);
+    if (ready) {
+      pill.className = 'pill up';
+      pill.textContent = 'READY';
+    } else if (item.web_up && item.svc_up === false) {
+      pill.className = 'pill down';
+      pill.textContent = 'GUI UP · SVC STOPPED';
+    } else if (item.svc_up) {
+      pill.className = 'pill down';
+      pill.textContent = 'SVC UP · GUI STOPPED';
+    } else {
+      pill.className = 'pill down';
+      pill.textContent = 'STOPPED';
+    }
     title.appendChild(nameSpan);
     title.appendChild(pill);
 
     const meta = document.createElement('div');
     meta.style.fontSize = '12px';
     meta.style.color = '#94a3b8';
-    meta.textContent = item.category + ' · ' + item.url;
+    const svcInfo = item.service_port ? ` · Target :${item.service_port} (${item.container})` : '';
+    meta.textContent = item.category + ' · ' + item.url + svcInfo;
 
     const actions = document.createElement('div');
     actions.className = 'lab-actions';
@@ -851,6 +864,15 @@ def api_netra_lab_start():
         return jsonify({"error": "Unknown lab key."}), 400
 
     info = LAB_SCRIPTS[key]
+    container = info.get("container")
+    if container:
+        docker_bin = find_binary("docker")
+        if docker_bin:
+            try:
+                subprocess.run([docker_bin, "start", container], capture_output=True, text=True, timeout=10)
+            except Exception:
+                pass
+
     if _is_port_open(info["port"]):
         return jsonify({"status": "already_running", "port": info["port"]})
 

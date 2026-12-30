@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 import ftplib
 import json
+import socket
 import time
 from flask import Flask, Response, abort, render_template_string, request
 
@@ -101,18 +102,42 @@ HTML_TEMPLATE = """
             line-height: 1.4;
             margin-top: 15px;
         }
+        .status-box {
+            padding: 10px 14px;
+            border-radius: 6px;
+            margin-bottom: 14px;
+            font-size: 13px;
+        }
+        .status-up {
+            background-color: #062b22;
+            border: 1px solid #059669;
+            color: #34d399;
+        }
+        .status-down {
+            background-color: #3b1219;
+            border: 1px solid #991b1b;
+            color: #fca5a5;
+        }
     </style>
 </head>
 <body>
     <div class="container">
         <h1>NETRA // FTP Exploit Lab</h1>
         <div class="card">
+            <div class="status-box {{ 'status-up' if ftp_up else 'status-down' }}">
+                {% if ftp_up %}
+                    ✔ NETRA FTP container (<code>127.0.0.1:2121</code>) is <strong>UP</strong> and accepting connections.
+                {% else %}
+                    ⚠ NETRA FTP container (<code>127.0.0.1:2121</code>) is currently <strong>STOPPED</strong>.
+                    Start it with <code>docker start netra-ftp</code> or via the NETRA tab in Pavitra Control Center.
+                {% endif %}
+            </div>
             <label for="target">Local Target Host (localhost / 127.0.0.1):</label>
             <input type="text" id="target" value="127.0.0.1" placeholder="127.0.0.1">
             <label for="port">FTP Port:</label>
             <select id="port">
-                <option value="2121" selected>2121 (NETRA Docker Container)</option>
-                <option value="21">21 (Standard Local FTP)</option>
+                <option value="2121" selected>2121 (NETRA Docker Container — Recommended)</option>
+                <option value="21">21 (Local Host FTP Daemon Only)</option>
             </select>
             <button id="exploitBtn" onclick="startExploit()">Execute Exploit Stream</button>
 
@@ -182,9 +207,15 @@ HTML_TEMPLATE = """
 """
 
 
+def _is_ftp_up(port: int = 2121) -> bool:
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+        sock.settimeout(0.4)
+        return sock.connect_ex(("127.0.0.1", port)) == 0
+
+
 @app.route("/")
 def index():
-    return render_template_string(HTML_TEMPLATE, lab_token=LAB_TOKEN)
+    return render_template_string(HTML_TEMPLATE, lab_token=LAB_TOKEN, ftp_up=_is_ftp_up(2121))
 
 
 def sse_event(text: str, done: bool = False) -> str:
@@ -243,16 +274,43 @@ def ftp_stream():
 
             yield sse_event("[*] Fetching directory listing (LIST)...")
             files = []
-            ftp.dir(files.append)
+            try:
+                ftp.dir(files.append)
+            except OSError:
+                yield sse_event("[*] Passive data port blocked/unmapped — trying active mode...")
+                ftp.set_pasv(False)
+                ftp.dir(files.append)
 
             yield sse_event(f"[+] Directory contents retrieved successfully ({len(files)} items):")
             for f_item in files:
                 yield sse_event(f"    {f_item}")
                 time.sleep(0.05)
 
+            # Check /pub subdirectory if present
+            if any(line.endswith(" pub") or " pub" in line.split() for line in files):
+                pub_files = []
+                try:
+                    ftp.dir("pub", pub_files.append)
+                    if pub_files:
+                        yield sse_event(f"[+] Found files inside /pub ({len(pub_files)} items):")
+                        for pf in pub_files:
+                            yield sse_event(f"    pub/{pf}")
+                except Exception:
+                    pass
+
             yield sse_event("[*] Closing active FTP session.")
             ftp.quit()
             yield sse_event("[+] Exploit workflow completed successfully.")
+        except ConnectionRefusedError:
+            yield sse_event(f"[!] Connection refused on {target}:{port}.")
+            if port == 21:
+                yield sse_event("[*] Hint: Port 21 is only for a local host FTP service. Select port 2121 for the NETRA container and ensure `netra-ftp` is running.")
+            else:
+                yield sse_event("[*] Hint: The `netra-ftp` container is stopped. Run `docker start netra-ftp` or start it from the NETRA tab.")
+        except ftplib.error_perm as exc:
+            yield sse_event(f"[!] FTP server rejected command: {exc}")
+            if str(exc).startswith("530"):
+                yield sse_event("[*] Hint: `netra-ftp` has anonymous_enable=NO. Recreate the container using the command in `netra.py` / `Netra/README.md` to enable anonymous FTP.")
         except Exception as exc:
             yield sse_event(f"[!] Error during FTP execution: {exc}")
         finally:
