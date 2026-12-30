@@ -1,5 +1,11 @@
 from collections import defaultdict
+from contextlib import nullcontext
 from datetime import datetime
+import os
+from pathlib import Path
+import platform
+import shutil
+import sys
 import psutil
 import pyshark
 from rich import box
@@ -10,6 +16,28 @@ from rich.panel import Panel
 from rich.table import Table
 
 console = Console()
+
+
+def _find_tshark_path() -> str | None:
+    """Locate tshark executable across Linux, macOS, and Windows."""
+    found = shutil.which("tshark")
+    if found:
+        return found
+
+    if platform.system().lower() == "windows":
+        for root in (
+            os.environ.get("ProgramFiles", r"C:\Program Files"),
+            os.environ.get("ProgramFiles(x86)", r"C:\Program Files (x86)"),
+        ):
+            if root:
+                cand = Path(root) / "Wireshark" / "tshark.exe"
+                if cand.exists():
+                    return str(cand)
+    else:
+        for cand in ("/usr/bin/tshark", "/usr/local/bin/tshark"):
+            if Path(cand).exists():
+                return cand
+    return None
 
 MAX_PACKET_COUNT = 10000
 
@@ -124,6 +152,19 @@ def capture_packets(interface: str, packet_count: int = 50) -> dict:
 
     console.print()
 
+    tshark_bin = _find_tshark_path()
+    if tshark_bin is None:
+        hint = (
+            "Install Wireshark/TShark + Npcap (`winget install WiresharkFoundation.Wireshark`)."
+            if platform.system().lower() == "windows"
+            else "Install TShark with: sudo apt install tshark"
+        )
+        console.print("[red]TShark executable not found.[/red]")
+        console.print(f"[yellow]Hint:[/yellow] {hint}")
+        stats["end_time"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        return stats
+
+    is_tty = sys.stdout.isatty()
     table = Table(
         box=box.SIMPLE_HEAVY,
         header_style="bold white on dark_blue",
@@ -139,10 +180,14 @@ def capture_packets(interface: str, packet_count: int = 50) -> dict:
     table.add_column("LENGTH",   style="white",        width=8)
     table.add_column("STATUS",   style="bold",         width=12)
 
+    if not is_tty:
+        print(f"[*] Live capture started on {interface} (target {packet_count} packets)...", flush=True)
+
     capture = None
-    with Live(table, refresh_per_second=4, console=console):
+    ctx = Live(table, refresh_per_second=4, console=console) if is_tty else nullcontext()
+    with ctx:
         try:
-            capture = pyshark.LiveCapture(interface=interface)
+            capture = pyshark.LiveCapture(interface=interface, tshark_path=tshark_bin)
             count = 0
 
             for packet in capture.sniff_continuously():
@@ -202,20 +247,33 @@ def capture_packets(interface: str, packet_count: int = 50) -> dict:
                     "suspicious": is_suspicious
                 })
 
-                table.add_row(
-                    str(count),
-                    pkt_time,
-                    f"[yellow]{escape(proto)}[/yellow]",
-                    escape(str(src_ip)),
-                    escape(str(dst_ip)),
-                    escape(str(length)),
-                    status
-                )
+                if is_tty:
+                    table.add_row(
+                        str(count),
+                        pkt_time,
+                        f"[yellow]{escape(proto)}[/yellow]",
+                        escape(str(src_ip)),
+                        escape(str(dst_ip)),
+                        escape(str(length)),
+                        status
+                    )
+                else:
+                    flag = "SUSPICIOUS" if is_suspicious else "NORMAL"
+                    print(
+                        f"[{count:>3}/{packet_count}] {pkt_time}  {proto:<8}  "
+                        f"{src_ip} -> {dst_ip}  len={length}  [{flag}]",
+                        flush=True,
+                    )
 
         except KeyboardInterrupt:
             console.print("\n[yellow]Capture interrupted by user.[/yellow]")
         except PermissionError:
-            console.print("[red]Permission denied for packet capture. Run with sudo or configure dumpcap capabilities.[/red]")
+            hint = (
+                "Ensure Npcap is installed (or run terminal as Administrator)."
+                if platform.system().lower() == "windows"
+                else "Run with pkexec/sudo or enable dumpcap non-root capture."
+            )
+            console.print(f"[red]Permission denied for packet capture.[/red] {hint}")
         except Exception as exc:
             console.print(f"[red]Capture error: {escape(str(exc))}[/red]")
         finally:

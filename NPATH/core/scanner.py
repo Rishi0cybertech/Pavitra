@@ -1,6 +1,8 @@
-import ipaddress
 import json
-import re
+import os
+import platform
+import shutil
+import sys
 from pathlib import Path
 import nmap
 from rich.console import Console
@@ -8,57 +10,37 @@ from rich.markup import escape
 from rich.panel import Panel
 from rich.progress import Progress, SpinnerColumn, TextColumn
 
+_REPO_ROOT = Path(__file__).resolve().parent.parent.parent
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
+
+from pavitra_platform import validate_target  # noqa: E402,F401
+
 console = Console()
 
 INTEL_PATH = Path(__file__).resolve().parent.parent / "data" / "port_intel.json"
-HOSTNAME_RE = re.compile(
-    r"^(?=.{1,253}$)(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)*"
-    r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?$"
-)
 
 
-def validate_target(target: str) -> str:
-    """
-    Validate scan target to prevent Nmap argument injection and unsafe inputs.
-    Accepts a single IPv4/IPv6 address, bounded CIDR subnet, or RFC hostname.
-    """
-    if not isinstance(target, str):
-        raise ValueError("Target must be a string.")
+def _find_nmap_paths() -> tuple[str, ...]:
+    """Locate nmap executable across Linux, macOS, and Windows."""
+    paths: list[str] = []
+    which_nmap = shutil.which("nmap")
+    if which_nmap:
+        paths.append(which_nmap)
 
-    cleaned = target.strip()
-    if not cleaned or len(cleaned) > 253:
-        raise ValueError("Invalid target: empty or exceeds 253 characters.")
-    if cleaned.startswith("-"):
-        raise ValueError("Invalid target: cannot start with '-' (argument injection blocked).")
-    if any(ch.isspace() or ord(ch) < 32 for ch in cleaned):
-        raise ValueError("Invalid target: whitespace and control characters are not allowed.")
+    if platform.system().lower() == "windows":
+        for root in (os.environ.get("ProgramFiles", r"C:\Program Files"),
+                     os.environ.get("ProgramFiles(x86)", r"C:\Program Files (x86)")):
+            if root:
+                cand = Path(root) / "Nmap" / "nmap.exe"
+                if cand.exists():
+                    paths.append(str(cand))
+        paths.append("nmap.exe")
+    else:
+        paths.extend(["nmap", "/usr/bin/nmap", "/usr/local/bin/nmap", "/opt/local/bin/nmap"])
 
-    # 1. Exact IP address
-    try:
-        ipaddress.ip_address(cleaned)
-        return cleaned
-    except ValueError:
-        pass
-
-    # 2. CIDR network (bounded to avoid accidental internet-wide scans)
-    if "/" in cleaned:
-        try:
-            net = ipaddress.ip_network(cleaned, strict=False)
-        except ValueError as exc:
-            raise ValueError(f"Invalid CIDR target '{cleaned}': {exc}") from exc
-        if net.version == 4 and net.prefixlen < 16:
-            raise ValueError("IPv4 subnet too broad (minimum /16 allowed for safety).")
-        if net.version == 6 and net.prefixlen < 112:
-            raise ValueError("IPv6 subnet too broad (minimum /112 allowed for safety).")
-        return cleaned
-
-    # 3. Valid hostname
-    if HOSTNAME_RE.match(cleaned):
-        return cleaned
-
-    raise ValueError(
-        f"Invalid target '{cleaned}'. Provide an IP address, CIDR subnet (e.g. 192.168.1.0/24), or valid hostname."
-    )
+    # Deduplicate preserving order
+    return tuple(dict.fromkeys(paths))
 
 
 def load_intel() -> dict:
@@ -86,7 +68,18 @@ def scan_target(target: str, timeout: int = 300) -> list:
     returns a one-item list. Callers must not treat this as a dict.
     """
     target = validate_target(target)
-    nm = nmap.PortScanner()
+    try:
+        nm = nmap.PortScanner(nmap_search_path=_find_nmap_paths())
+    except nmap.PortScannerError as exc:
+        hint = (
+            "Install Nmap from https://nmap.org/download.html (or `winget install Insecure.Nmap`)."
+            if platform.system().lower() == "windows"
+            else "Install Nmap with: sudo apt install nmap"
+        )
+        console.print(f"[red]Nmap executable not found:[/red] {escape(str(exc))}")
+        console.print(f"[yellow]Hint:[/yellow] {hint}")
+        return []
+
     intel = load_intel()
 
     console.print(Panel.fit(
@@ -97,14 +90,19 @@ def scan_target(target: str, timeout: int = 300) -> list:
     ))
 
     try:
-        with Progress(
-            SpinnerColumn(),
-            TextColumn("[progress.description]{task.description}"),
-            console=console,
-        ) as progress:
-            task = progress.add_task("[cyan]Scanning target(s)...", total=None)
+        if sys.stdout.isatty():
+            with Progress(
+                SpinnerColumn(),
+                TextColumn("[progress.description]{task.description}"),
+                console=console,
+            ) as progress:
+                task = progress.add_task("[cyan]Scanning target(s)...", total=None)
+                nm.scan(hosts=target, arguments="-sV --open", timeout=timeout)
+                progress.update(task, description="[green]Scan complete!")
+        else:
+            print(f"[*] Running nmap -sV --open {target} ...", flush=True)
             nm.scan(hosts=target, arguments="-sV --open", timeout=timeout)
-            progress.update(task, description="[green]Scan complete!")
+            print("[+] Scan complete!", flush=True)
     except nmap.PortScannerTimeout:
         console.print(f"[red]Scan timed out after {timeout} seconds.[/red]")
         return []

@@ -1,0 +1,9 @@
+flask
+rich
+python-nmap
+reportlab
+pyshark
+psutil
+scapy
+redis
+paramiko

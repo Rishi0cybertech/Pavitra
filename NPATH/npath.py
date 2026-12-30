@@ -1,9 +1,11 @@
 import argparse
-import sys
 from datetime import datetime
+from pathlib import Path
+import sys
 from rich.console import Console
 from rich.markup import escape
 from rich.panel import Panel
+from rich.prompt import Confirm
 from core.analyzer import calculate_risk_score, prioritize_fixes
 from core.reporter import generate_report
 from core.scanner import scan_target, validate_target
@@ -16,7 +18,12 @@ def show_help():
         "[bold cyan]NPath — Network Scanner[/bold cyan]\n\n"
         "[white]Usage:[/white]\n"
         "  python3 npath.py scan [TARGET]\n"
-        "  python3 npath.py scan [TARGET] --report\n\n"
+        "  python3 npath.py scan [TARGET] --report\n"
+        "  python3 npath.py scan [TARGET] --report --yes\n\n"
+        "[white]Options:[/white]\n"
+        "  -r, --report       Generate PDF report\n"
+        "  -y, --yes          Skip interactive terminal permission prompt\n"
+        "  --out-dir DIR      Directory to save PDF report\n\n"
         "[white]Examples:[/white]\n"
         "  python3 npath.py scan 127.0.0.1\n"
         "  python3 npath.py scan 127.0.0.1 --report\n"
@@ -37,6 +44,8 @@ def main():
     scan_parser = subparsers.add_parser("scan", add_help=False)
     scan_parser.add_argument("target", nargs="?")
     scan_parser.add_argument("-r", "--report", action="store_true")
+    scan_parser.add_argument("-y", "--yes", action="store_true")
+    scan_parser.add_argument("--out-dir", default=".")
     scan_parser.add_argument("-h", "--help", action="store_true")
 
     try:
@@ -70,6 +79,19 @@ def main():
         console.print(f"[red]Error:[/red] {escape(str(exc))}")
         sys.exit(1)
 
+    if sys.stdin.isatty() and not parsed.yes:
+        try:
+            allowed = Confirm.ask(
+                f"[bold yellow]Allow NPath to use local terminal and run nmap scan on {escape(target)}?[/bold yellow]",
+                default=True,
+            )
+        except KeyboardInterrupt:
+            console.print("\n[yellow]Scan cancelled by user.[/yellow]")
+            return
+        if not allowed:
+            console.print("[yellow]Permission denied by user. Exiting.[/yellow]")
+            return
+
     data = scan_target(target)
     if not data:
         return
@@ -87,8 +109,9 @@ def main():
 
     if parsed.report:
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-        filename = f"npath_report_{timestamp}.pdf"
-        generate_report(data, filename, target=target)
+        out_dir = Path(parsed.out_dir).resolve()
+        filename = out_dir / f"npath_report_{timestamp}.pdf"
+        generate_report(data, str(filename), target=target)
     else:
         console.print("\n[bold green]Scan complete.[/bold green] Use --report to generate PDF.")
 

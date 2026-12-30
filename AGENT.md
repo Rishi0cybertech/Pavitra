@@ -48,10 +48,10 @@ Pavitra/
 │   │   ├── analyzer.py       # Protocol enrichment + session risk scoring
 │   │   └── reporter.py       # PDF generation (ReportLab)
 │   ├── data/
-│   │   └── protocol_intel.json  # 10-protocol intelligence database
+│   │   └── protocol_intel.json  # 12-protocol intelligence database
 │   ├── screenshots/
 │   ├── reports/               # Generated PDFs land here (gitignored)
-│   ├── wavetrace.py            # CLI entry point
+│   ├── wavetrace.py            # CLI entry point (interactive + flags)
 │   ├── requirements.txt
 │   └── README.md
 │
@@ -65,6 +65,10 @@ Pavitra/
 │   ├── requirements.txt
 │   └── README.md
 │
+├── pavitra.py                 # Unified Windows/Linux terminal & browser launcher
+├── pavitra_web.py             # Localhost Browser Suite (127.0.0.1:5050)
+├── pavitra_platform.py        # Cross-platform binary/venv/privilege helpers
+├── requirements.txt           # Unified cross-platform Python dependencies
 ├── README.md                  # Root suite-level README
 └── AGENT.md                   # This file
 ```
@@ -248,21 +252,28 @@ These were discussed and scoped at a conceptual level earlier in the project's h
 ## 8. Quick Reference — Running Everything
 
 ```bash
-# NPath
-cd Pavitra/NPATH
-source venv/bin/activate
-python3 npath.py scan 127.0.0.1 --report
-python3 npath.py scan 192.168.1.0/24 --report   # subnet scan
+# Unified Browser Portal (Windows & Linux — http://127.0.0.1:5050)
+cd Pavitra
+python3 pavitra.py --web
 
-# WaveTrace (requires sudo for raw packet capture)
+# Unified Terminal Launcher (Windows & Linux)
+python3 pavitra.py                                   # interactive menu
+python3 pavitra.py --check                           # OS / binary / venv diagnostics
+python3 pavitra.py npath 127.0.0.1 --report          # permission prompt + real-time NPath
+python3 pavitra.py wavetrace -i lo -c 25 --report    # permission prompt + auto pkexec/sudo if needed
+python3 pavitra.py netra --health                    # Docker + local port status
+
+# Standalone NPath
+cd Pavitra/NPATH
+python3 npath.py scan 127.0.0.1 --report
+
+# Standalone WaveTrace (interactive or CLI)
 cd Pavitra/WaveTrace
-source venv/bin/activate
-sudo venv/bin/python3 wavetrace.py
+python3 wavetrace.py
 
 # NETRA — ensure containers are running first
 docker start netra-web netra-sqli netra-ftp netra-nosql netra-ssh
 cd Pavitra/Netra
-source venv/bin/activate
 python3 netra.py --health # verify containers + ports
 python3 netra.py          # CLI dashboard
 python3 ftp_lab.py        # 127.0.0.1:5001

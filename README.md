@@ -63,23 +63,50 @@ python3 netra.py
 
 ---
 
-## 🚀 Getting Started
+## 🌐 Browser Suite & Cross-Platform Quick Start (Windows & Linux)
 
-Each tool has its own virtual environment and dependencies — set up whichever you need:
+Run every tool from your browser at **`http://127.0.0.1:5050`** or directly from your terminal with built-in permission prompts and real-time output:
 
 ```bash
 git clone https://github.com/Rishi0cybertech/Pavitra.git
 cd Pavitra
 
-# NPath
-cd NPATH && python3 -m venv venv && source venv/bin/activate && pip install -r requirements.txt
+# Option 1: Single unified environment (Linux / macOS)
+python3 -m venv venv && source venv/bin/activate
+pip install -r requirements.txt
 
-# WaveTrace
-cd ../WaveTrace && python3 -m venv venv && source venv/bin/activate && pip install -r requirements.txt
+# Option 1: Single unified environment (Windows PowerShell)
+python -m venv venv; .\venv\Scripts\Activate.ps1
+pip install -r requirements.txt
 
-# NETRA
-cd ../Netra && python3 -m venv venv && source venv/bin/activate && pip install flask redis paramiko rich
+# Launch the Browser Control Center (http://127.0.0.1:5050)
+python pavitra.py --web
+
+# Or use the unified terminal launcher / one-liners directly:
+python pavitra.py                                      # Interactive menu
+python pavitra.py npath 127.0.0.1 --report             # NPath from terminal
+python pavitra.py wavetrace -i lo -c 25 --report       # WaveTrace (auto-requests OS permission if needed)
+python pavitra.py netra --health                       # NETRA 6-lab health check
 ```
+
+<details>
+<summary><b>Or set up each tool in its own isolated virtual environment</b></summary>
+
+```bash
+# Linux / macOS
+cd NPATH && python3 -m venv venv && source venv/bin/activate && pip install -r requirements.txt
+cd ../WaveTrace && python3 -m venv venv && source venv/bin/activate && pip install -r requirements.txt
+cd ../Netra && python3 -m venv venv && source venv/bin/activate && pip install -r requirements.txt
+
+# Windows PowerShell
+cd NPATH; python -m venv venv; .\venv\Scripts\Activate.ps1; pip install -r requirements.txt
+cd ..\WaveTrace; python -m venv venv; .\venv\Scripts\Activate.ps1; pip install -r requirements.txt
+cd ..\Netra; python -m venv venv; .\venv\Scripts\Activate.ps1; pip install -r requirements.txt
+```
+
+- **System tools:** Install `nmap`, `tshark` (Wireshark CLI + Npcap on Windows), and `docker` for NETRA containers.
+
+</details>
 
 ---
 
@@ -99,10 +126,14 @@ Same vulnerability, three angles: exploit it, detect it, watch it happen on the 
 
 ```
 Pavitra/
-├── NPATH/       # Network scanner + PDF intelligence reports
-├── WaveTrace/   # Live packet capture + protocol intelligence
-├── Netra/       # Virtual attack labs, 6 environments
-└── README.md    # This file
+├── pavitra.py           # Unified cross-platform CLI & Browser launcher
+├── pavitra_web.py       # Localhost Browser Suite (http://127.0.0.1:5050)
+├── pavitra_platform.py  # Windows & Linux binary/venv/privilege discovery
+├── requirements.txt     # Unified dependencies for cross-platform install
+├── NPATH/               # Network scanner + PDF intelligence reports
+├── WaveTrace/           # Live packet capture + protocol intelligence
+├── Netra/               # Virtual attack labs, 6 environments + lab_security
+└── README.md            # This file
 ```
 
 ---
