@@ -49,14 +49,15 @@ python3 -m venv venv
 source venv/bin/activate
 pip install flask redis paramiko rich
 
-# Start every lab's container
-docker run -d --name netra-web    -p 3000:3000 bkimminich/juice-shop
-docker run -d --name netra-sqli   -p 8081:80   vulnerables/web-dvwa
-docker run -d --name netra-ftp    -p 2121:21   fauria/vsftpd
-docker run -d --name netra-nosql  -p 6379:6379 redis:latest
-docker run -d --name netra-ssh    -p 2222:22   rastasheep/ubuntu-sshd
+# Start every lab's container (bound strictly to localhost)
+docker run -d --name netra-web    -p 127.0.0.1:3000:3000 bkimminich/juice-shop
+docker run -d --name netra-sqli   -p 127.0.0.1:8081:80   vulnerables/web-dvwa
+docker run -d --name netra-ftp    -p 127.0.0.1:2121:21   fauria/vsftpd
+docker run -d --name netra-nosql  -p 127.0.0.1:6379:6379 redis:latest
+docker run -d --name netra-ssh    -p 127.0.0.1:2222:22   rastasheep/ubuntu-sshd
 
-# Launch the CLI dashboard
+# Check container/lab health or launch the CLI dashboard
+python3 netra.py --health
 python3 netra.py
 ```
 

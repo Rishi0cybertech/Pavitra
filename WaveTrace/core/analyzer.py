@@ -1,6 +1,10 @@
-from typing import List, Dict
-from pathlib import Path
 import json
+from pathlib import Path
+from rich.console import Console
+from rich.markup import escape
+
+console = Console()
+INTEL_PATH = Path(__file__).resolve().parent.parent / "data" / "protocol_intel.json"
 
 SEVERITY_SCORES = {
     "CRITICAL": 10,
@@ -9,11 +13,24 @@ SEVERITY_SCORES = {
     "LOW":      1,
 }
 
+
 def load_protocol_intel() -> dict:
-    path = Path("data/protocol_intel.json")
-    if not path.exists():
+    if not INTEL_PATH.exists():
+        console.print(f"[yellow]Warning: Protocol intelligence DB not found at {escape(str(INTEL_PATH))}[/yellow]")
         return {}
-    return json.loads(path.read_text())
+    try:
+        raw = INTEL_PATH.read_text(encoding="utf-8").strip()
+        if not raw:
+            console.print(f"[yellow]Warning: Protocol intelligence DB is empty at {escape(str(INTEL_PATH))}[/yellow]")
+            return {}
+        data = json.loads(raw)
+        if not isinstance(data, dict):
+            console.print("[yellow]Warning: Protocol intelligence DB format is invalid (expected JSON object).[/yellow]")
+            return {}
+        return data
+    except (OSError, json.JSONDecodeError) as exc:
+        console.print(f"[yellow]Warning: Failed to load protocol intelligence DB: {escape(str(exc))}[/yellow]")
+        return {}
 
 
 def enrich_protocols(protocols: dict) -> dict:

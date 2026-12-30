@@ -12,4 +12,4 @@ for host in data:
 
 timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
 filename = f"npath_report_{timestamp}.pdf"
-generate_report(data, filename)
+generate_report(data, filename, target=target)

@@ -121,18 +121,46 @@
   ],
   "real_world_example": "2014 saw record-breaking NTP amplification DDoS attacks exceeding 400 Gbps, exploiting the monlist command in older NTP implementations"
 },
-"ARP": {
-  "protocol_name": "ARP — Address Resolution Protocol",
-  "why_seen": "Maps IP addresses to MAC addresses on the local network. No IP layer involved — this is why source/destination show as N/A, ARP operates below IP.",
-  "who_uses": "Every device on a local network, constantly, to know which physical device owns which IP",
-  "who_exploits": "Attackers performing ARP spoofing/poisoning to redirect traffic through their own machine — classic man-in-the-middle setup",
-  "risk": "ARP has no authentication built in — any device can claim to own any IP on the local segment, enabling traffic interception",
-  "severity": "MEDIUM",
-  "red_flags": [
-    "Duplicate or conflicting ARP replies for the same IP from different MAC addresses",
-    "Unusually high volume of ARP requests/replies — possible ARP flood or spoofing attempt",
-    "Gateway MAC address changing unexpectedly"
-  ],
-  "real_world_example": "ARP spoofing is the foundation of tools like Ettercap and Bettercap, used to intercept traffic on local networks via man-in-the-middle attacks"
-}
+  "ARP": {
+    "protocol_name": "ARP — Address Resolution Protocol",
+    "why_seen": "Maps IP addresses to MAC addresses on the local network. No IP layer involved — this is why source/destination show as N/A, ARP operates below IP.",
+    "who_uses": "Every device on a local network, constantly, to know which physical device owns which IP",
+    "who_exploits": "Attackers performing ARP spoofing/poisoning to redirect traffic through their own machine — classic man-in-the-middle setup",
+    "risk": "ARP has no authentication built in — any device can claim to own any IP on the local segment, enabling traffic interception",
+    "severity": "MEDIUM",
+    "red_flags": [
+      "Duplicate or conflicting ARP replies for the same IP from different MAC addresses",
+      "Unusually high volume of ARP requests/replies — possible ARP flood or spoofing attempt",
+      "Gateway MAC address changing unexpectedly"
+    ],
+    "real_world_example": "ARP spoofing is the foundation of tools like Ettercap and Bettercap, used to intercept traffic on local networks via man-in-the-middle attacks"
+  },
+  "MDNS": {
+    "protocol_name": "mDNS — Multicast DNS",
+    "why_seen": "Zero-configuration local hostname and service discovery (e.g., printers, AirPlay, Chromecast, .local hosts) over UDP port 5353.",
+    "who_uses": "macOS Bonjour, Linux Avahi, Windows, printers, smart TVs, and IoT devices on local networks",
+    "who_exploits": "Attackers on the same LAN performing mDNS spoofing/poisoning (e.g., via Responder) to intercept NTLM hashes or redirect .local lookups",
+    "risk": "Multicast queries broadcast device names, OS versions, and advertised services to everyone on the LAN and trust unauthenticated replies",
+    "severity": "LOW",
+    "red_flags": [
+      "Unsolicited or spoofed mDNS responses claiming ownership of common local service names",
+      "High volume of mDNS queries probing for internal corporate hostnames or file shares",
+      "mDNS traffic crossing untrusted public Wi-Fi segments"
+    ],
+    "real_world_example": "Responder and mitm6-style LAN poisoning attacks abuse unauthenticated multicast name resolution (mDNS/LLMNR/NBNS) to capture credentials on shared networks"
+  },
+  "ICMPV6": {
+    "protocol_name": "ICMPv6 — Internet Control Message Protocol v6",
+    "why_seen": "Essential IPv6 control protocol handling Neighbor Discovery (NDP), Router Advertisements, ping6, and path MTU discovery.",
+    "who_uses": "Every IPv6-enabled operating system and router for address autoconfiguration and reachability checks",
+    "who_exploits": "Attackers sending rogue Router Advertisements (RA spoofing) or Neighbor Spoofing to hijack IPv6 traffic (man-in-the-middle)",
+    "risk": "Unlike IPv4 ARP, Neighbor Discovery rides inside ICMPv6 — rogue Router Advertisements can silently reroute default gateways even on IPv4-focused networks",
+    "severity": "MEDIUM",
+    "red_flags": [
+      "Rogue Router Advertisement (RA) packets from non-router hosts on the LAN",
+      "Conflicting Neighbor Advertisement replies claiming the gateway's link-layer address",
+      "Unexpected IPv6 DNS server assignments advertised via RDNSS options"
+    ],
+    "real_world_example": "mitm6 attacks exploit Windows default IPv6 preference by spoofing ICMPv6 Router Advertisements and DHCPv6 replies to intercept enterprise traffic"
+  }
 } 

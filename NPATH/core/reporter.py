@@ -1,3 +1,5 @@
+from pathlib import Path
+from xml.sax.saxutils import escape as xml_escape
 from reportlab.lib.pagesizes import A4
 from reportlab.lib import colors
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
@@ -6,9 +8,16 @@ from reportlab.platypus import (
     HRFlowable, KeepTogether, PageBreak
 )
 from reportlab.lib.units import inch, mm
-from reportlab.lib.enums import TA_LEFT, TA_CENTER, TA_RIGHT
+from reportlab.lib.enums import TA_CENTER, TA_RIGHT
 from reportlab.platypus import Flowable
 from datetime import datetime
+
+
+def _esc(value, default: str = "N/A") -> str:
+    """Escape text for ReportLab Paragraph XML markup."""
+    if value is None or value == "":
+        return xml_escape(default)
+    return xml_escape(str(value))
 
 C_NAVY      = colors.HexColor("#0D1B2A")
 C_SLATE     = colors.HexColor("#1B2838")
@@ -185,13 +194,13 @@ def build_scan_summary(host_data, styles, usable_width, host_index=None, total_h
     rows = [
         [
             Paragraph(host_label,   styles["summary_key"]),
-            Paragraph(host_data.get("ip", "N/A"), styles["summary_val"]),
+            Paragraph(_esc(host_data.get("ip")), styles["summary_val"]),
             Paragraph("HOSTNAME",    styles["summary_key"]),
-            Paragraph(host_data.get("hostname", "N/A") or "N/A", styles["summary_val"]),
+            Paragraph(_esc(host_data.get("hostname")), styles["summary_val"]),
         ],
         [
             Paragraph("HOST STATE",  styles["summary_key"]),
-            Paragraph(host_data.get("state", "N/A").upper(), styles["summary_val"]),
+            Paragraph(_esc((host_data.get("state") or "N/A").upper()), styles["summary_val"]),
             Paragraph("OPEN PORTS",  styles["summary_key"]),
             Paragraph(str(len(host_data.get("ports", []))), styles["summary_val"]),
         ],
@@ -202,6 +211,18 @@ def build_scan_summary(host_data, styles, usable_width, host_index=None, total_h
             Paragraph("Service Version Detection (-sV --open)", styles["summary_val"]),
         ],
     ]
+
+    risk = host_data.get("risk_analysis")
+    if isinstance(risk, dict) and "grade" in risk:
+        rows.append([
+            Paragraph("RISK GRADE", styles["summary_key"]),
+            Paragraph(
+                f"<b>{_esc(risk.get('grade'))}</b> — {_esc(risk.get('risk_level'))}",
+                styles["summary_val"],
+            ),
+            Paragraph("RISK SCORE", styles["summary_key"]),
+            Paragraph(f"{_esc(risk.get('score'))} / 100", styles["summary_val"]),
+        ])
 
     t = Table(rows, colWidths=[col1, col2, col3, col4])
     t.setStyle(TableStyle([
@@ -230,13 +251,13 @@ def build_subnet_overview(all_hosts, styles, usable_width):
     severity_rank = {"CRITICAL": 4, "HIGH": 3, "MEDIUM": 2, "LOW": 1}
     rows = []
     for h in all_hosts:
-        severities = [p["intel"].get("severity", "MEDIUM") for p in h.get("ports", [])]
+        severities = [p.get("intel", {}).get("severity", "MEDIUM") for p in h.get("ports", [])]
         worst = max(severities, key=lambda s: severity_rank.get(s, 0)) if severities else "NONE"
         rows.append([
-            Paragraph(h.get("ip", "N/A"), styles["summary_val"]),
-            Paragraph(h.get("state", "N/A").upper(), styles["summary_val"]),
+            Paragraph(_esc(h.get("ip")), styles["summary_val"]),
+            Paragraph(_esc((h.get("state") or "N/A").upper()), styles["summary_val"]),
             Paragraph(str(len(h.get("ports", []))), styles["summary_val"]),
-            Paragraph(worst, styles["summary_val"]),
+            Paragraph(_esc(worst), styles["summary_val"]),
         ])
 
     col = usable_width / 4
@@ -261,15 +282,16 @@ def build_port_section(port_info, styles, usable_width):
     sev_color = SEVERITY_COLOR.get(severity, C_STEEL)
     sev_bg    = SEVERITY_BG.get(severity, C_MIST)
     version   = port_info.get("version", "Unknown")
-    service   = intel.get("service", port_info.get("service", "Unknown")).upper()
+    proto     = str(port_info.get("protocol", "tcp")).upper()
+    service   = str(intel.get("service", port_info.get("service", "Unknown"))).upper()
 
     header_data = [[
         Paragraph(
-            f"PORT {port_info['port']}/TCP  —  {service}",
+            f"PORT {_esc(port_info.get('port'))}/{_esc(proto)}  —  {_esc(service)}",
             styles["port_title"]
         ),
         Paragraph(
-            f"VERSION DETECTED: {version}",
+            f"VERSION DETECTED: {_esc(version, 'Unknown')}",
             ParagraphStyle(
                 "VersionRight", fontName="Helvetica", fontSize=8,
                 textColor=colors.HexColor("#B0BEC5"), leading=12, alignment=TA_RIGHT,
@@ -286,9 +308,9 @@ def build_port_section(port_info, styles, usable_width):
     elements.append(header_t)
 
     badge_data = [[
-        Paragraph(f"SEVERITY: {severity}", styles["severity_label"]),
+        Paragraph(f"SEVERITY: {_esc(severity)}", styles["severity_label"]),
         Paragraph(
-            _severity_description(severity),
+            _esc(_severity_description(severity), ""),
             ParagraphStyle(
                 "SevDesc", fontName="Helvetica", fontSize=8,
                 textColor=colors.HexColor("#CFD8DC"), leading=12, alignment=TA_RIGHT,
@@ -305,7 +327,7 @@ def build_port_section(port_info, styles, usable_width):
 
     fix_steps = intel.get("how_to_fix", ["No remediation data available."])
     fix_content = Paragraph(
-        "".join([f"<b>{i+1}.</b> {s}<br/>" for i, s in enumerate(fix_steps)]),
+        "".join([f"<b>{i+1}.</b> {_esc(s)}<br/>" for i, s in enumerate(fix_steps)]),
         styles["fix_step"]
     )
 
@@ -313,21 +335,21 @@ def build_port_section(port_info, styles, usable_width):
         [
             Paragraph("WHAT IS THIS PORT?", styles["field_key"]),
             Paragraph(
-                f"{intel.get('service', 'N/A')} — {intel.get('why_open', 'No data available.')}",
+                f"{_esc(intel.get('service'))} — {_esc(intel.get('why_open'), 'No data available.')}",
                 styles["field_value"]
             ),
         ],
         [
             Paragraph("WHO USES IT?", styles["field_key"]),
-            Paragraph(intel.get("who_uses", "N/A"), styles["field_value"]),
+            Paragraph(_esc(intel.get("who_uses")), styles["field_value"]),
         ],
         [
             Paragraph("WHO EXPLOITS IT?", styles["field_key"]),
-            Paragraph(intel.get("who_exploits", "N/A"), styles["field_value"]),
+            Paragraph(_esc(intel.get("who_exploits")), styles["field_value"]),
         ],
         [
             Paragraph("RISK IMPACT", styles["field_key"]),
-            Paragraph(intel.get("risk", "N/A"), styles["field_value"]),
+            Paragraph(_esc(intel.get("risk")), styles["field_value"]),
         ],
         [
             Paragraph("REMEDIATION STEPS", styles["field_key"]),
@@ -335,7 +357,7 @@ def build_port_section(port_info, styles, usable_width):
         ],
         [
             Paragraph("CVE REFERENCE", styles["field_key"]),
-            Paragraph(intel.get("real_world_example", "N/A"), styles["field_value"]),
+            Paragraph(_esc(intel.get("real_world_example")), styles["field_value"]),
         ],
     ]
 
@@ -369,8 +391,19 @@ def _severity_description(severity):
     return descriptions.get(severity, "")
 
 
-def build_learning_section(scan_data, styles, usable_width):
+def build_learning_section(scan_data, styles, usable_width, target=None):
     elements = []
+
+    if target:
+        target_cmd = _esc(target, "")
+    elif isinstance(scan_data, list):
+        ips = [h.get("ip", "") for h in scan_data if h.get("ip")]
+        if len(ips) > 1:
+            target_cmd = _esc(f"{ips[0]} ... ({len(ips)} hosts)", "")
+        else:
+            target_cmd = _esc(ips[0] if ips else "", "")
+    else:
+        target_cmd = _esc(scan_data.get("ip", ""), "")
 
     header_data = [[Paragraph("HOW NPATH SCANNED THIS TARGET", styles["learn_header"])]]
     header_t = Table(header_data, colWidths=[usable_width])
@@ -385,7 +418,7 @@ def build_learning_section(scan_data, styles, usable_width):
         [
             Paragraph("COMMAND ISSUED", styles["learn_key"]),
             Paragraph(
-                f"<font name='Courier'><b>nmap -sV --open {scan_data.get('ip', '')}</b></font><br/>"
+                f"<font name='Courier'><b>nmap -sV --open {target_cmd}</b></font><br/>"
                 "This is the exact command NPath executed internally to discover open ports "
                 "and identify the software version running behind each one.",
                 styles["learn_val"]
@@ -486,7 +519,7 @@ def _on_page(canvas, doc):
     canvas.restoreState()
 
 
-def generate_report(scan_data, output_file: str = "npath_report.pdf"):
+def generate_report(scan_data, output_file: str = "npath_report.pdf", target: str = None):
     """
     scan_data must be a LIST of host dicts. scanner.py enforces this —
     the dict fallback below only protects against stale/unmodified callers.
@@ -498,8 +531,12 @@ def generate_report(scan_data, output_file: str = "npath_report.pdf"):
         print("[!] No hosts to report — scan_data was empty.")
         return
 
+    out_path = Path(output_file)
+    if out_path.parent and str(out_path.parent) != ".":
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+
     doc = SimpleDocTemplate(
-        output_file, pagesize=A4,
+        str(out_path), pagesize=A4,
         rightMargin=MARGIN, leftMargin=MARGIN,
         topMargin=0.9 * inch, bottomMargin=0.9 * inch,
     )
@@ -538,7 +575,7 @@ def generate_report(scan_data, output_file: str = "npath_report.pdf"):
         story.append(Spacer(1, 0.25 * inch))
 
     all_severities = [
-        p["intel"].get("severity", "MEDIUM")
+        p.get("intel", {}).get("severity", "MEDIUM")
         for h in scan_data for p in h.get("ports", [])
     ]
     story.append(Paragraph("SEVERITY OVERVIEW — ALL HOSTS", styles["section_label"]))
@@ -576,7 +613,7 @@ def generate_report(scan_data, output_file: str = "npath_report.pdf"):
     story.append(Spacer(1, 0.15 * inch))
     story.append(Paragraph("EDUCATIONAL REFERENCE", styles["section_label"]))
     story.append(Spacer(1, 0.05 * inch))
-    story.extend(build_learning_section(scan_data[0], styles, usable_width))
+    story.extend(build_learning_section(scan_data, styles, usable_width, target=target))
 
     story.append(Spacer(1, 0.25 * inch))
     story.append(ThickRule(usable_width, thickness=0.5, color=C_BORDER))
