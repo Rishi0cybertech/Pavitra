@@ -1,15 +1,15 @@
 'use client';
 
-import { FormEvent, useEffect, useRef, useState } from 'react';
+import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { DrishtiGuidance, ZolotoDomainState, postJson } from '@/lib/api';
 
 type SizePreset = 'S' | 'M' | 'L' | 'XL';
 
 const PRESET_DIMS: Record<SizePreset, { w: number; h: number }> = {
-  S: { w: 340, h: 380 },
-  M: { w: 430, h: 500 },
-  L: { w: 560, h: 600 },
-  XL: { w: 720, h: 680 },
+  S: { w: 340, h: 390 },
+  M: { w: 440, h: 520 },
+  L: { w: 580, h: 610 },
+  XL: { w: 740, h: 690 },
 };
 
 interface ChatMessage {
@@ -37,20 +37,79 @@ export default function DrishtiAssistant({
   const [minimized, setMinimized] = useState(!guided);
   const [preset, setPreset] = useState<SizePreset>('M');
   const [size, setSize] = useState<{ w: number; h: number }>(PRESET_DIMS.M);
+  const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
   const [lang, setLang] = useState<'en' | 'hi'>('en');
   const [guidance, setGuidance] = useState<DrishtiGuidance | null>(null);
   const [loadingGuide, setLoadingGuide] = useState(false);
   const [question, setQuestion] = useState('');
   const [asking, setAsking] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const dragRef = useRef<{ startX: number; startY: number; startW: number; startH: number } | null>(
-    null
+
+  const moveRef = useRef<{
+    startX: number;
+    startY: number;
+    origX: number;
+    origY: number;
+    moved: boolean;
+  } | null>(null);
+
+  const resizeRef = useRef<{
+    startX: number;
+    startY: number;
+    startW: number;
+    startH: number;
+  } | null>(null);
+
+  const clampPosition = useCallback((x: number, y: number, w: number, h: number) => {
+    if (typeof window === 'undefined') return { x, y };
+    const maxX = Math.max(10, window.innerWidth - w - 10);
+    const maxY = Math.max(10, window.innerHeight - h - 10);
+    return {
+      x: Math.max(10, Math.min(maxX, x)),
+      y: Math.max(10, Math.min(maxY, y)),
+    };
+  }, []);
+
+  const snapDefaultDock = useCallback(
+    (w = size.w, h = size.h) => {
+      if (typeof window === 'undefined') return;
+      const boxW = minimized ? 290 : Math.min(w, window.innerWidth - 24);
+      const boxH = minimized ? 46 : Math.min(h, window.innerHeight - 24);
+      setPos(clampPosition(window.innerWidth - boxW - 20, window.innerHeight - boxH - 20, boxW, boxH));
+    },
+    [clampPosition, minimized, size.h, size.w]
   );
 
-  // Open automatically when guided mode is enabled
+  // Initialize dock position cleanly on mount
+  useEffect(() => {
+    if (pos === null && typeof window !== 'undefined') {
+      const initW = Math.min(size.w, window.innerWidth - 24);
+      const initH = Math.min(size.h, window.innerHeight - 24);
+      setPos({
+        x: Math.max(12, window.innerWidth - initW - 20),
+        y: Math.max(12, window.innerHeight - initH - 20),
+      });
+    }
+  }, [pos, size.h, size.w]);
+
   useEffect(() => {
     setMinimized(!guided);
   }, [guided]);
+
+  // Keep panel inside viewport when resizing window or expanding/collapsing
+  useEffect(() => {
+    const syncBounds = () => {
+      setPos((prev) => {
+        if (!prev) return prev;
+        const w = minimized ? 270 : Math.min(size.w, window.innerWidth - 24);
+        const h = minimized ? 48 : Math.min(size.h, window.innerHeight - 24);
+        return clampPosition(prev.x, prev.y, w, h);
+      });
+    };
+    syncBounds();
+    window.addEventListener('resize', syncBounds);
+    return () => window.removeEventListener('resize', syncBounds);
+  }, [clampPosition, minimized, size.h, size.w]);
 
   const stateFingerprint = domainState
     ? `${domainState.recon_done}-${domainState.compromised}-${domainState.patched}-${domainState.inspected}-${domainState.under_attack}`
@@ -79,34 +138,55 @@ export default function DrishtiAssistant({
   const applyPreset = (p: SizePreset) => {
     setPreset(p);
     const target = PRESET_DIMS[p];
-    const maxW = typeof window !== 'undefined' ? Math.max(300, window.innerWidth - 36) : target.w;
-    const maxH = typeof window !== 'undefined' ? Math.max(320, window.innerHeight - 36) : target.h;
-    setSize({ w: Math.min(target.w, maxW), h: Math.min(target.h, maxH) });
+    const maxW = typeof window !== 'undefined' ? Math.max(310, window.innerWidth - 28) : target.w;
+    const maxH = typeof window !== 'undefined' ? Math.max(320, window.innerHeight - 28) : target.h;
+    const nextW = Math.min(target.w, maxW);
+    const nextH = Math.min(target.h, maxH);
+    setSize({ w: nextW, h: nextH });
+    setPos((prev) => (prev ? clampPosition(prev.x, prev.y, nextW, nextH) : prev));
     setMinimized(false);
   };
 
   useEffect(() => {
     const onPointerMove = (e: PointerEvent) => {
-      if (!dragRef.current) return;
-      const dx = dragRef.current.startX - e.clientX;
-      const dy = dragRef.current.startY - e.clientY;
-      const maxW = Math.max(320, window.innerWidth - 36);
-      const maxH = Math.max(320, window.innerHeight - 36);
-      setSize({
-        w: Math.max(300, Math.min(maxW, dragRef.current.startW + dx)),
-        h: Math.max(280, Math.min(maxH, dragRef.current.startH + dy)),
-      });
+      if (moveRef.current) {
+        const dx = e.clientX - moveRef.current.startX;
+        const dy = e.clientY - moveRef.current.startY;
+        if (Math.abs(dx) > 3 || Math.abs(dy) > 3) {
+          moveRef.current.moved = true;
+        }
+        const activeW = minimized ? 270 : Math.min(size.w, window.innerWidth - 24);
+        const activeH = minimized ? 48 : Math.min(size.h, window.innerHeight - 24);
+        setPos(clampPosition(moveRef.current.origX + dx, moveRef.current.origY + dy, activeW, activeH));
+      } else if (resizeRef.current) {
+        const dx = e.clientX - resizeRef.current.startX;
+        const dy = e.clientY - resizeRef.current.startY;
+        const currentX = pos?.x ?? 12;
+        const currentY = pos?.y ?? 12;
+        const maxW = Math.max(310, window.innerWidth - currentX - 12);
+        const maxH = Math.max(300, window.innerHeight - currentY - 12);
+        setSize({
+          w: Math.max(310, Math.min(maxW, resizeRef.current.startW + dx)),
+          h: Math.max(300, Math.min(maxH, resizeRef.current.startH + dy)),
+        });
+      }
     };
+
     const onPointerUp = () => {
-      dragRef.current = null;
+      if (moveRef.current && minimized && !moveRef.current.moved) {
+        setMinimized(false);
+      }
+      moveRef.current = null;
+      resizeRef.current = null;
     };
+
     window.addEventListener('pointermove', onPointerMove);
     window.addEventListener('pointerup', onPointerUp);
     return () => {
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerup', onPointerUp);
     };
-  }, []);
+  }, [clampPosition, minimized, pos?.x, pos?.y, size.h, size.w]);
 
   const askDrishti = async (promptText: string) => {
     const q = promptText.trim();
@@ -141,36 +221,42 @@ export default function DrishtiAssistant({
     void askDrishti(question);
   };
 
+  const leftPx = pos ? `${pos.x}px` : undefined;
+  const topPx = pos ? `${pos.y}px` : undefined;
+
   if (minimized) {
     return (
       <div
-        style={{
-          position: 'fixed',
-          right: '18px',
-          bottom: '18px',
-          zIndex: 950,
-          display: 'flex',
-          gap: '8px',
-          alignItems: 'center',
+        role="button"
+        tabIndex={0}
+        aria-label="DRISHTI AI Mentor Floating Dock (drag to move, click to open)"
+        className="drishti-pill-fab"
+        style={
+          leftPx && topPx
+            ? { left: leftPx, top: topPx }
+            : { right: '18px', bottom: '18px' }
+        }
+        onPointerDown={(e) => {
+          e.preventDefault();
+          const rect = e.currentTarget.getBoundingClientRect();
+          moveRef.current = {
+            startX: e.clientX,
+            startY: e.clientY,
+            origX: rect.left,
+            origY: rect.top,
+            moved: false,
+          };
+        }}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            setMinimized(false);
+          }
         }}
       >
-        <button
-          type="button"
-          onClick={() => setMinimized(false)}
-          style={{
-            background: '#0f172a',
-            color: '#38bdf8',
-            border: '1.5px solid #38bdf8',
-            borderRadius: '999px',
-            padding: '10px 18px',
-            fontWeight: 700,
-            fontSize: '13.5px',
-            cursor: 'pointer',
-            boxShadow: '0 10px 30px rgba(2, 6, 23, 0.35)',
-          }}
-        >
-          DRISHTI AI Mentor ({domainName}) &bull; Open
-        </button>
+        <span className="hero-dot-pulse" />
+        <span>DRISHTI AI ({domainName})</span>
+        <span style={{ color: '#94a3b8', fontSize: '11px' }}>&bull; Drag or Click</span>
       </div>
     );
   }
@@ -179,34 +265,36 @@ export default function DrishtiAssistant({
     <aside
       className="drishti-box"
       style={{
+        left: leftPx,
+        top: topPx,
+        ...(leftPx ? {} : { right: '18px', bottom: '18px' }),
         width: `${size.w}px`,
         height: `${size.h}px`,
-        maxWidth: 'calc(100vw - 24px)',
-        maxHeight: 'calc(100vh - 24px)',
+        maxWidth: 'calc(100vw - 20px)',
+        maxHeight: 'calc(100vh - 20px)',
       }}
       aria-label="DRISHTI Local AI Security Mentor"
     >
-      {/* Drag-to-resize corner handle (top-left since panel is anchored bottom-right) */}
+      {/* Draggable Header Bar — user can grab anywhere here to move freely */}
       <div
-        className="drishti-resize-handle"
-        title="Drag corner to resize DRISHTI dialogue box"
+        className="drishti-drag-header"
+        title="Drag anywhere on this bar to move DRISHTI around your screen"
         onPointerDown={(e) => {
+          if ((e.target as HTMLElement).closest('button')) return;
           e.preventDefault();
-          dragRef.current = {
+          const rect = e.currentTarget.parentElement?.getBoundingClientRect();
+          moveRef.current = {
             startX: e.clientX,
             startY: e.clientY,
-            startW: size.w,
-            startH: size.h,
+            origX: rect ? rect.left : pos?.x ?? 20,
+            origY: rect ? rect.top : pos?.y ?? 20,
+            moved: false,
           };
         }}
-      />
-
-      {/* Header with size presets, language switch, and minimize */}
-      <div
         style={{
-          padding: '10px 12px 10px 22px',
-          background: '#16223d',
-          borderBottom: '1px solid #25355a',
+          padding: '10px 12px',
+          background: 'linear-gradient(90deg, rgba(22, 34, 66, 0.96), rgba(30, 27, 75, 0.94))',
+          borderBottom: '1px solid rgba(56, 189, 248, 0.3)',
           display: 'flex',
           flexWrap: 'wrap',
           alignItems: 'center',
@@ -214,12 +302,25 @@ export default function DrishtiAssistant({
           gap: '8px',
         }}
       >
-        <div>
-          <div style={{ fontWeight: 800, fontSize: '13.5px', color: '#38bdf8' }}>
-            DRISHTI AI &mdash; Local Step Mentor
-          </div>
-          <div style={{ fontSize: '11px', color: '#94a3b8' }}>
-            {guidance?.domain || domainName} &bull; Mode: {role.toUpperCase()}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '9px' }}>
+          <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true">
+            <defs>
+              <linearGradient id="drishtiOrbGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stopColor="#38bdf8" />
+                <stop offset="100%" stopColor="#a855f7" />
+              </linearGradient>
+            </defs>
+            <circle cx="16" cy="16" r="14" fill="url(#drishtiOrbGrad)" opacity="0.22" />
+            <circle cx="16" cy="16" r="11" stroke="url(#drishtiOrbGrad)" strokeWidth="2" fill="none" />
+            <circle cx="16" cy="16" r="5" fill="#38bdf8" />
+          </svg>
+          <div>
+            <div style={{ fontWeight: 800, fontSize: '13.5px', color: '#7dd3fc' }}>
+              DRISHTI AI &bull; Moveable Mentor
+            </div>
+            <div style={{ fontSize: '10.5px', color: '#94a3b8' }}>
+              &#8942;&#8942; Drag header to move &bull; Corner to resize &bull; {role.toUpperCase()}
+            </div>
           </div>
         </div>
 
@@ -232,9 +333,9 @@ export default function DrishtiAssistant({
               title={`Resize box to ${p}`}
               style={{
                 background: preset === p ? '#38bdf8' : '#0f172a',
-                color: preset === p ? '#061224' : '#cbd5e1',
+                color: preset === p ? '#041224' : '#cbd5e1',
                 border: '1px solid #334155',
-                borderRadius: '5px',
+                borderRadius: '6px',
                 padding: '2px 7px',
                 fontSize: '11px',
                 fontWeight: 700,
@@ -251,13 +352,13 @@ export default function DrishtiAssistant({
               background: '#0f172a',
               color: '#fbbf24',
               border: '1px solid #334155',
-              borderRadius: '5px',
+              borderRadius: '6px',
               padding: '2px 8px',
               fontSize: '11px',
               fontWeight: 700,
               cursor: 'pointer',
             }}
-            title="Switch between English and Hindi explanations"
+            title="Switch between English and Hindi"
           >
             {lang === 'en' ? 'EN / HI' : 'HI / EN'}
           </button>
@@ -269,16 +370,32 @@ export default function DrishtiAssistant({
                 background: guided ? '#065f46' : '#0f172a',
                 color: '#e2e8f0',
                 border: '1px solid #334155',
-                borderRadius: '5px',
+                borderRadius: '6px',
                 padding: '2px 7px',
                 fontSize: '11px',
                 cursor: 'pointer',
               }}
-              title="Toggle solo vs DRISHTI guided mode"
+              title="Toggle Guided vs Solo mode"
             >
               {guided ? 'Guided' : 'Solo'}
             </button>
           )}
+          <button
+            type="button"
+            onClick={() => snapDefaultDock()}
+            title="Snap back to bottom-right corner"
+            style={{
+              background: '#0f172a',
+              color: '#93c5fd',
+              border: '1px solid #334155',
+              borderRadius: '6px',
+              padding: '2px 7px',
+              fontSize: '11px',
+              cursor: 'pointer',
+            }}
+          >
+            Dock
+          </button>
           <button
             type="button"
             onClick={() => setMinimized(true)}
@@ -286,7 +403,7 @@ export default function DrishtiAssistant({
               background: '#0f172a',
               color: '#94a3b8',
               border: '1px solid #334155',
-              borderRadius: '5px',
+              borderRadius: '6px',
               padding: '2px 8px',
               fontSize: '11px',
               fontWeight: 700,
@@ -300,20 +417,28 @@ export default function DrishtiAssistant({
       </div>
 
       {/* Scrollable Mentor Body */}
-      <div style={{ flex: 1, overflowY: 'auto', padding: '12px', fontSize: '12.5px' }}>
+      <div
+        style={{
+          flex: 1,
+          overflowY: 'auto',
+          padding: '12px',
+          fontSize: '12.5px',
+          userSelect: 'text',
+        }}
+      >
         {loadingGuide && !guidance ? (
           <div style={{ color: '#94a3b8' }}>Loading step-by-step security briefing&hellip;</div>
         ) : guidance ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
             <div
               style={{
-                background: '#16223d',
-                border: '1px solid #25355a',
-                borderRadius: '8px',
-                padding: '9px 11px',
+                background: 'rgba(22, 34, 61, 0.85)',
+                border: '1px solid rgba(56, 189, 248, 0.25)',
+                borderRadius: '10px',
+                padding: '10px 12px',
               }}
             >
-              <div style={{ fontWeight: 700, color: '#f8fafc', marginBottom: '4px' }}>
+              <div style={{ fontWeight: 800, color: '#f8fafc', marginBottom: '4px' }}>
                 {guidance.step_title}
               </div>
               <div style={{ color: '#34d399', fontWeight: 600 }}>{guidance.next_action}</div>
@@ -321,10 +446,10 @@ export default function DrishtiAssistant({
 
             <div
               style={{
-                background: '#0b1325',
+                background: 'rgba(11, 19, 37, 0.9)',
                 borderLeft: '3px solid #38bdf8',
                 padding: '8px 10px',
-                borderRadius: '4px',
+                borderRadius: '6px',
               }}
             >
               <div style={{ fontSize: '11px', fontWeight: 800, color: '#38bdf8', marginBottom: '2px' }}>
@@ -335,10 +460,10 @@ export default function DrishtiAssistant({
 
             <div
               style={{
-                background: '#0b1325',
+                background: 'rgba(11, 19, 37, 0.9)',
                 borderLeft: '3px solid #fbbf24',
                 padding: '8px 10px',
-                borderRadius: '4px',
+                borderRadius: '6px',
               }}
             >
               <div style={{ fontSize: '11px', fontWeight: 800, color: '#fbbf24', marginBottom: '2px' }}>
@@ -350,9 +475,9 @@ export default function DrishtiAssistant({
                   style={{
                     display: 'block',
                     marginTop: '6px',
-                    padding: '5px 7px',
-                    background: '#040812',
-                    borderRadius: '4px',
+                    padding: '6px 8px',
+                    background: '#030712',
+                    borderRadius: '6px',
                     color: '#a5f3fc',
                     fontSize: '11.5px',
                     wordBreak: 'break-all',
@@ -365,13 +490,13 @@ export default function DrishtiAssistant({
 
             <div
               style={{
-                background: '#0b1325',
-                borderLeft: '3px solid #f87171',
+                background: 'rgba(11, 19, 37, 0.9)',
+                borderLeft: '3px solid #fb7185',
                 padding: '8px 10px',
-                borderRadius: '4px',
+                borderRadius: '6px',
               }}
             >
-              <div style={{ fontSize: '11px', fontWeight: 800, color: '#f87171', marginBottom: '2px' }}>
+              <div style={{ fontSize: '11px', fontWeight: 800, color: '#fb7185', marginBottom: '2px' }}>
                 IMPACT &amp; MITIGATION
               </div>
               <div>{guidance.impact}</div>
@@ -394,9 +519,9 @@ export default function DrishtiAssistant({
                 style={{
                   background: '#16223d',
                   color: '#93c5fd',
-                  border: '1px solid #25355a',
+                  border: '1px solid #334155',
                   borderRadius: '999px',
-                  padding: '3px 9px',
+                  padding: '4px 10px',
                   fontSize: '11px',
                   cursor: 'pointer',
                 }}
@@ -417,7 +542,7 @@ export default function DrishtiAssistant({
                   alignSelf: m.sender === 'user' ? 'flex-end' : 'flex-start',
                   maxWidth: '92%',
                   padding: '7px 10px',
-                  borderRadius: '8px',
+                  borderRadius: '10px',
                   background: m.sender === 'user' ? '#1d4ed8' : '#16223d',
                   color: '#f1f5f9',
                   fontSize: '12px',
@@ -435,9 +560,9 @@ export default function DrishtiAssistant({
       <form
         onSubmit={handleSubmit}
         style={{
-          padding: '8px 10px',
+          padding: '8px 26px 8px 10px',
           borderTop: '1px solid #25355a',
-          background: '#0b1325',
+          background: '#091124',
           display: 'flex',
           gap: '6px',
         }}
@@ -453,10 +578,10 @@ export default function DrishtiAssistant({
           }
           style={{
             flex: 1,
-            background: '#040812',
+            background: '#030712',
             color: '#e2e8f0',
             border: '1px solid #334155',
-            borderRadius: '6px',
+            borderRadius: '8px',
             padding: '7px 10px',
             fontSize: '12px',
             outline: 'none',
@@ -466,12 +591,12 @@ export default function DrishtiAssistant({
           type="submit"
           disabled={asking || !question.trim()}
           style={{
-            background: '#38bdf8',
-            color: '#061224',
+            background: 'linear-gradient(180deg, #38bdf8, #0284c7)',
+            color: '#041224',
             border: 'none',
-            borderRadius: '6px',
-            padding: '0 12px',
-            fontWeight: 700,
+            borderRadius: '8px',
+            padding: '0 14px',
+            fontWeight: 800,
             fontSize: '12px',
             cursor: 'pointer',
           }}
@@ -479,6 +604,22 @@ export default function DrishtiAssistant({
           {asking ? '...' : 'Ask'}
         </button>
       </form>
+
+      {/* Bottom-right resize grip */}
+      <div
+        className="drishti-resize-se"
+        title="Drag corner to resize DRISHTI dialogue box"
+        onPointerDown={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          resizeRef.current = {
+            startX: e.clientX,
+            startY: e.clientY,
+            startW: size.w,
+            startH: size.h,
+          };
+        }}
+      />
     </aside>
   );
 }

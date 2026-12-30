@@ -159,6 +159,7 @@ Each sub-project accepts contributions independently — see the individual READ
 
 <div align="center">
 
+**Founder & Developer: Rishi Gauttam — B.Tech Cybersecurity Student (2nd Year)**  
 **Built by a student, for students.**
 
 ⭐ Star this repo if any part of Pavitra helped you understand something you were stuck on.

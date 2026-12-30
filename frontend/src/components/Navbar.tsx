@@ -11,6 +11,7 @@ const NAV_ITEMS = [
   { href: '/wavetrace/', label: 'WaveTrace' },
   { href: '/netra/', label: 'NETRA' },
   { href: '/zoloto/', label: 'Zoloto Sandbox' },
+  { href: '/about/', label: 'About & Founder' },
 ];
 
 export default function Navbar() {
@@ -38,13 +39,18 @@ export default function Navbar() {
   };
 
   return (
-    <header className="nav-bar">
-      <div>
-        <h1 className="brand-title">PAVITRA // Security Suite</h1>
-        <p className="brand-sub">
-          NPath &bull; WaveTrace &bull; NETRA &bull; Zoloto Enterprise Cyber Range + DRISHTI AI
-        </p>
-      </div>
+    <header className="nav-bar fade-in-up">
+      <Link href="/" className="brand-wrap">
+        <div className="brand-orb" aria-hidden="true">
+          P
+        </div>
+        <div>
+          <h1 className="brand-title">PAVITRA // 3D Cyber Suite</h1>
+          <p className="brand-sub">
+            By Rishi Gauttam &bull; NPath &bull; WaveTrace &bull; NETRA &bull; Zoloto + DRISHTI AI
+          </p>
+        </div>
+      </Link>
 
       <nav className="nav-links" aria-label="Primary navigation">
         {NAV_ITEMS.map((item) => (
@@ -73,7 +79,7 @@ export default function Navbar() {
             </span>
           </>
         ) : (
-          <span className="badge">Connecting to backend&hellip;</span>
+          <span className="badge">Syncing sensors&hellip;</span>
         )}
       </div>
     </header>

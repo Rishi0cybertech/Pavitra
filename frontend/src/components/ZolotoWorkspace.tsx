@@ -381,10 +381,11 @@ export default function ZolotoWorkspace() {
                 }}
                 style={{
                   background: '#f1f3f4',
-                  border: 'none',
+                  border: '1px solid #e2e8f0',
                   borderRadius: '999px',
-                  padding: '5px 12px',
+                  padding: '6px 14px',
                   fontSize: '12px',
+                  fontWeight: 500,
                   color: '#3c4043',
                   cursor: 'pointer',
                 }}
@@ -394,18 +395,69 @@ export default function ZolotoWorkspace() {
             ))}
           </div>
 
+          {/* 3D Google Workspace Quick-Access Shortcut Grid */}
+          {snapshot && (
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'center',
+                flexWrap: 'wrap',
+                gap: '12px',
+                maxWidth: '680px',
+                margin: '24px auto 8px',
+              }}
+            >
+              {snapshot.domains.slice(1, 9).map((svc) => (
+                <button
+                  key={svc.id}
+                  type="button"
+                  className="z-app-tile"
+                  style={{
+                    width: '86px',
+                    border: '1px solid #e8eaed',
+                    background: '#ffffff',
+                    boxShadow: '0 6px 16px rgba(15, 23, 42, 0.06)',
+                  }}
+                  onClick={() => setSelectedId(svc.id)}
+                >
+                  <span
+                    style={{
+                      width: '38px',
+                      height: '38px',
+                      borderRadius: '12px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      fontSize: '18px',
+                      marginBottom: '6px',
+                      background: `${svc.color}18`,
+                      border: `1px solid ${svc.color}44`,
+                      boxShadow: `0 4px 10px ${svc.color}22`,
+                    }}
+                  >
+                    {svc.icon}
+                  </span>
+                  <span style={{ fontWeight: 700, fontSize: '12px' }}>{svc.short}</span>
+                </button>
+              ))}
+            </div>
+          )}
+
           <div style={{ textAlign: 'left', maxWidth: '640px', margin: '22px auto 0' }}>
             {searchResults.map((r, i) => (
               <div
                 key={i}
                 style={{
-                  padding: '10px 0',
-                  borderTop: '1px solid #f1f3f4',
+                  padding: '12px 14px',
+                  marginBottom: '8px',
+                  borderRadius: '12px',
+                  border: '1px solid #f1f3f4',
+                  background: '#fafbfc',
                 }}
               >
                 <div style={{ fontSize: '12px', color: '#202124' }}>{r.url}</div>
-                <div style={{ fontSize: '16px', color: '#1a0dab', fontWeight: 500 }}>{r.title}</div>
-                <div style={{ fontSize: '13px', color: '#4d5156' }}>{r.snippet}</div>
+                <div style={{ fontSize: '16px', color: '#1a0dab', fontWeight: 600 }}>{r.title}</div>
+                <div style={{ fontSize: '13px', color: '#4d5156', marginTop: '2px' }}>{r.snippet}</div>
               </div>
             ))}
           </div>
@@ -754,8 +806,24 @@ export default function ZolotoWorkspace() {
                   setLauncherOpen(false);
                 }}
               >
-                <span style={{ fontSize: '20px', marginBottom: '4px' }}>{d.icon}</span>
-                <span style={{ fontWeight: 600 }}>{d.short}</span>
+                <span
+                  style={{
+                    width: '36px',
+                    height: '36px',
+                    borderRadius: '11px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontSize: '18px',
+                    marginBottom: '5px',
+                    background: `${d.color}18`,
+                    border: `1px solid ${d.color}44`,
+                    boxShadow: `0 4px 10px ${d.color}24`,
+                  }}
+                >
+                  {d.icon}
+                </span>
+                <span style={{ fontWeight: 700 }}>{d.short}</span>
                 <span style={{ fontSize: '10.5px', color: '#5f6368' }}>{d.domain}</span>
               </button>
             ))}
@@ -1111,6 +1179,28 @@ export default function ZolotoWorkspace() {
         </main>
       </div>
 
+      <footer
+        style={{
+          borderTop: '1px solid #e2e8f0',
+          background: 'rgba(255, 255, 255, 0.85)',
+          padding: '14px 26px',
+          display: 'flex',
+          flexWrap: 'wrap',
+          justifyContent: 'space-between',
+          gap: '10px',
+          fontSize: '12.5px',
+          color: '#5f6368',
+        }}
+      >
+        <span>
+          <strong>Zoloto Enterprise Cyber Range</strong> &bull; Part of Pavitra Suite &bull;
+          Founder &amp; Developer: <strong>Rishi Gauttam</strong> (B.Tech Cybersecurity, 2nd Year)
+        </span>
+        <Link href="/about/" style={{ color: '#1a73e8', textDecoration: 'none', fontWeight: 600 }}>
+          About Pavitra &amp; Founder
+        </Link>
+      </footer>
+
       {/* Role Selection Modal before entering Zoloto or when clicking Switch Role */}
       {roleModalOpen && (
         <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="zoloto-role-title">
@@ -1144,7 +1234,7 @@ export default function ZolotoWorkspace() {
               />
               <span>
                 <strong>Enable DRISHTI AI Mentor</strong> (recommended for students &mdash;
-                step-by-step resizable assistant panel)
+                step-by-step movable &amp; resizable assistant panel)
               </span>
             </label>
 

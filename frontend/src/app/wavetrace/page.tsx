@@ -202,6 +202,11 @@ export default function WaveTracePage() {
         onCancel={() => setPermOpen(false)}
         onConfirm={() => void executeCapture()}
       />
+
+      <footer className="suite-footer">
+        <span>Pavitra // WaveTrace Analyzer &bull; Founder &amp; Developer: <strong>Rishi Gauttam</strong> (B.Tech Cybersecurity, 2nd Year)</span>
+        <span>Live TShark protocol forensics</span>
+      </footer>
     </div>
   );
 }

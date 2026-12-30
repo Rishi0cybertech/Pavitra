@@ -73,7 +73,7 @@ Pavitra/
 │   └── src/
 │       ├── lib/api.ts         # Typed API client + auto X-Lab-Token fetching
 │       ├── components/        # Navbar, PermissionModal, DrishtiAssistant, ZolotoWorkspace
-│       └── app/               # /, /npath/, /wavetrace/, /netra/, /zoloto/
+│       └── app/               # /, /npath/, /wavetrace/, /netra/, /zoloto/, /about/
 │
 ├── pavitra.py                 # Unified Windows/Linux terminal & browser launcher
 ├── pavitra_web.py             # Localhost Flask API + Next.js static server (127.0.0.1:5050)

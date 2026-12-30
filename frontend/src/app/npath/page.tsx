@@ -168,6 +168,11 @@ export default function NPathPage() {
         onCancel={() => setPermOpen(false)}
         onConfirm={() => void executeScan()}
       />
+
+      <footer className="suite-footer">
+        <span>Pavitra // NPath Scanner &bull; Founder &amp; Developer: <strong>Rishi Gauttam</strong> (B.Tech Cybersecurity, 2nd Year)</span>
+        <span>Strictly validated localhost execution</span>
+      </footer>
     </div>
   );
 }

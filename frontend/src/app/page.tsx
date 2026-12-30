@@ -30,25 +30,114 @@ export default function HomePage() {
   }, []);
 
   return (
-    <div className="wrap">
+    <div className="wrap fade-in-up">
       <Navbar />
 
+      {/* 3D Hero Showcase */}
+      <section className="hero-3d-card">
+        <div>
+          <div className="hero-eyebrow">
+            <span className="hero-dot-pulse" />
+            Next.js Spatial Control Center &bull; Cross-Platform (Linux &amp; Windows)
+          </div>
+          <h2 className="hero-h1">
+            Learn Real Security Through{' '}
+            <span className="hero-gradient-text">Live 3D Cyber Labs</span>
+          </h2>
+          <p className="sub" style={{ fontSize: '14.5px', maxWidth: '640px', color: '#cbd5e1' }}>
+            Scan hosts with <strong>NPath</strong>, dissect live wire traffic in{' '}
+            <strong>WaveTrace</strong>, exploit localhost targets in <strong>NETRA</strong>, and
+            defend or attack the 15-domain Google-style <strong>Zoloto Cyber Range</strong> guided
+            step-by-step by <strong>DRISHTI AI</strong>.
+          </p>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', marginTop: '18px' }}>
+            <Link href="/zoloto/" className="link-btn">
+              Launch Zoloto 15-Domain Range
+            </Link>
+            <Link
+              href="/netra/"
+              className="secondary"
+              style={{
+                padding: '9px 18px',
+                borderRadius: '10px',
+                border: '1px solid rgba(56,189,248,0.45)',
+                background: 'rgba(15, 23, 42, 0.85)',
+                textDecoration: 'none',
+                fontWeight: 700,
+                fontSize: '13.5px',
+              }}
+            >
+              Open NETRA Labs (7)
+            </Link>
+            <Link
+              href="/about/"
+              className="secondary"
+              style={{
+                padding: '9px 18px',
+                borderRadius: '10px',
+                border: '1px solid rgba(168,85,247,0.45)',
+                background: 'rgba(22, 18, 48, 0.8)',
+                textDecoration: 'none',
+                fontWeight: 700,
+                fontSize: '13.5px',
+                color: '#e9d5ff',
+              }}
+            >
+              Founder &amp; About
+            </Link>
+          </div>
+        </div>
+
+        {/* 3D Rotating Orbital Security Emblem */}
+        <div className="hero-orbit-stage" aria-hidden="true">
+          <div className="hero-ring r1" />
+          <div className="hero-ring r2" />
+          <div className="hero-ring r3" />
+          <div className="hero-core-cube">
+            <svg width="54" height="54" viewBox="0 0 64 64" fill="none">
+              <defs>
+                <linearGradient id="shield3d" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stopColor="#38bdf8" />
+                  <stop offset="55%" stopColor="#818cf8" />
+                  <stop offset="100%" stopColor="#34d399" />
+                </linearGradient>
+              </defs>
+              <path
+                d="M32 6L54 15V31C54 45 44.2 54.6 32 59C19.8 54.6 10 45 10 31V15L32 6Z"
+                fill="url(#shield3d)"
+                fillOpacity="0.22"
+                stroke="url(#shield3d)"
+                strokeWidth="3"
+              />
+              <path
+                d="M23 32L29.5 38.5L42 25"
+                stroke="#6ee7b7"
+                strokeWidth="4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </div>
+        </div>
+      </section>
+
+      {/* Suite Modules Grid */}
       <section className="card">
-        <h2>Unified Cross-Platform Cybersecurity Suite (Next.js + Python)</h2>
+        <h2>Pavitra Core Modules</h2>
         <p className="sub">
-          Launch reconnaissance, live packet analysis, isolated exploit labs, and the 15-domain
-          Zoloto enterprise cyber range with step-by-step guidance from local DRISHTI AI.
+          Every module runs locally with strict localhost isolation, permission prompts, and
+          plain-English security explanations.
         </p>
 
         <div className="grid">
-          <div className="lab-card" style={{ borderColor: '#0284c7' }}>
+          <div className="lab-card" style={{ borderColor: 'rgba(56, 189, 248, 0.5)' }}>
             <div>
               <h3>
                 Zoloto Cyber Range <span className="pill up">15 Domains</span>
               </h3>
               <p className="sub">
-                Simulated Google-scale company (Search, Mail, Drive, Cloud, Pay, Admin, Vault, and
-                more). Play as Red Team, Blue Team, or Normal User with resizable DRISHTI AI.
+                Google-style simulated company across Search, Mail, Drive, Cloud, Pay, Admin, and
+                Vault. Play Red Team, Blue Team, or Normal User with movable DRISHTI AI.
               </p>
             </div>
             <Link href="/zoloto/" className="link-btn">
@@ -56,14 +145,14 @@ export default function HomePage() {
             </Link>
           </div>
 
-          <div className="lab-card">
+          <div className="lab-card" style={{ borderColor: 'rgba(129, 140, 248, 0.45)' }}>
             <div>
               <h3>
-                NPath Network Scanner <span className="pill up">Browser + CLI</span>
+                NPath Network Scanner <span className="pill up">19 Ports Intel</span>
               </h3>
               <p className="sub">
-                Real-time Nmap service detection, firewall heuristic auditing, risky port mapping,
-                and automated PDF assessment reports.
+                Validated Nmap service discovery streamed live over SSE with risk scoring (A&ndash;F),
+                remediation steps, and downloadable PDF audit reports.
               </p>
             </div>
             <Link href="/npath/" className="link-btn">
@@ -71,14 +160,14 @@ export default function HomePage() {
             </Link>
           </div>
 
-          <div className="lab-card">
+          <div className="lab-card" style={{ borderColor: 'rgba(52, 211, 153, 0.45)' }}>
             <div>
               <h3>
-                WaveTrace Packet Analyzer <span className="pill up">Live SSE</span>
+                WaveTrace Packet Analyzer <span className="pill up">12 Protocols</span>
               </h3>
               <p className="sub">
-                TShark live traffic capture across Windows &amp; Linux interfaces with HTTP/DNS/TCP
-                classification and forensic PDF summaries.
+                Live TShark capture across Linux &amp; Windows interfaces, HTTP/DNS/cleartext risk
+                detection, and forensic PDF report exports.
               </p>
             </div>
             <Link href="/wavetrace/" className="link-btn">
@@ -86,14 +175,14 @@ export default function HomePage() {
             </Link>
           </div>
 
-          <div className="lab-card">
+          <div className="lab-card" style={{ borderColor: 'rgba(168, 85, 247, 0.45)' }}>
             <div>
               <h3>
                 NETRA Exploitation Labs <span className="pill up">7 Labs</span>
               </h3>
               <p className="sub">
-                Localhost offensive security range: Juice Shop, DVWA, FTP, Open Redis, SSH Brute,
-                Command Injection, and Zoloto Role Gate.
+                Juice Shop, DVWA, Anonymous FTP, Open Redis, SSH Brute Force, Command Injection
+                (CWE-78), and the Zoloto Role Gate.
               </p>
             </div>
             <Link href="/netra/" className="link-btn">
@@ -103,11 +192,52 @@ export default function HomePage() {
         </div>
       </section>
 
+      {/* About & Founder Spotlight */}
+      <section className="founder-card">
+        <div className="founder-grid">
+          <div className="founder-avatar-3d" aria-hidden="true">
+            RG
+          </div>
+          <div>
+            <div
+              style={{
+                display: 'inline-block',
+                fontSize: '11px',
+                fontWeight: 800,
+                letterSpacing: '0.7px',
+                textTransform: 'uppercase',
+                color: '#d8b4fe',
+                marginBottom: '4px',
+              }}
+            >
+              About Founder &amp; Lead Developer
+            </div>
+            <h2 style={{ margin: '0 0 6px', fontSize: '22px', color: '#ffffff' }}>
+              Rishi Gauttam &mdash; Founder &amp; Developer
+            </h2>
+            <p style={{ margin: '0 0 10px', color: '#38bdf8', fontWeight: 700, fontSize: '14px' }}>
+              B.Tech Cybersecurity Student (2nd Year) &bull; SRHU Dehradun &bull; Creator of
+              Pavitra, NETRA &amp; Zoloto Cyber Range
+            </p>
+            <p className="sub" style={{ marginBottom: '14px', color: '#cbd5e1' }}>
+              Built by a student, for students: Pavitra transforms complex security workflows into an
+              accessible, interactive cyber range where learners don&apos;t just see raw flags&mdash;they
+              understand the <em>Why</em>, the <em>Technique</em>, the <em>Impact</em>, and how to
+              defend real enterprise networks.
+            </p>
+            <Link href="/about/" className="secondary" style={{ textDecoration: 'none', borderRadius: '10px', padding: '8px 16px', background: 'rgba(15, 23, 42, 0.9)', border: '1px solid rgba(168, 85, 247, 0.5)', fontWeight: 700, fontSize: '13px', display: 'inline-block' }}>
+              Read Full Founder Story &amp; Architecture &rarr;
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* PDF Reports Section */}
       <section className="card">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
           <h2>Generated PDF Security Reports</h2>
           <button type="button" className="secondary" onClick={refreshData}>
-            Refresh
+            Refresh Reports
           </button>
         </div>
         <p className="sub">
@@ -151,7 +281,7 @@ export default function HomePage() {
         <section className="card">
           <h2>System Environment &amp; Capture Diagnostics</h2>
           <p className="sub">{diag.capture_note}</p>
-          <div style={{ fontSize: '13px', color: 'var(--muted)', display: 'grid', gap: '6px' }}>
+          <div style={{ fontSize: '13px', color: '#cbd5e1', display: 'grid', gap: '6px' }}>
             <div>
               <strong>Platform:</strong> {diag.platform} &bull; <strong>Python:</strong>{' '}
               {diag.python} &bull; <strong>Privileged Shell:</strong>{' '}
@@ -164,6 +294,14 @@ export default function HomePage() {
           </div>
         </section>
       )}
+
+      <footer className="suite-footer">
+        <span>
+          <strong>Pavitra Security Suite</strong> &bull; Founder &amp; Developer:{' '}
+          <strong>Rishi Gauttam</strong> (B.Tech Cybersecurity, 2nd Year)
+        </span>
+        <span>Strictly bound to localhost (127.0.0.1) for authorized educational training</span>
+      </footer>
     </div>
   );
 }

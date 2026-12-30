@@ -283,6 +283,11 @@ export default function NetraPage() {
           </div>
         </div>
       )}
+
+      <footer className="suite-footer">
+        <span>Pavitra // NETRA Cyber Range &bull; Founder &amp; Developer: <strong>Rishi Gauttam</strong> (B.Tech Cybersecurity, 2nd Year)</span>
+        <span>7 localhost-isolated attack &amp; defense environments</span>
+      </footer>
     </div>
   );
 }
