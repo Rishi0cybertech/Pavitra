@@ -9,37 +9,66 @@ export default function AboutPage() {
     <div className="wrap fade-in-up">
       <Navbar />
 
-      {/* Founder & Developer Spotlight */}
-      <section className="founder-card glass-prism">
+      {/* Obsidian & Sea-Green Founder Spotlight */}
+      <section className="founder-card">
         <div className="founder-grid">
           <div className="founder-avatar-3d" aria-hidden="true">
             RG
           </div>
           <div>
-            <div className="hero-eyebrow" style={{ marginBottom: '8px' }}>
+            <div
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '8px',
+                padding: '4px 12px',
+                borderRadius: '999px',
+                background: 'rgba(20, 184, 166, 0.16)',
+                border: '1px solid rgba(45, 212, 191, 0.4)',
+                color: '#99f6e4',
+                fontSize: '11.5px',
+                fontWeight: 700,
+                marginBottom: '8px',
+              }}
+            >
               <span className="hero-dot-pulse" />
               Founder &amp; Lead Architect
             </div>
             <h2 style={{ margin: '0 0 6px', fontSize: '28px', fontWeight: 900, color: '#ffffff' }}>
               Rishi Gauttam
             </h2>
-            <p style={{ margin: '0 0 12px', fontSize: '15px', fontWeight: 700, color: '#38bdf8' }}>
+            <p style={{ margin: '0 0 12px', fontSize: '15px', fontWeight: 700, color: '#2dd4bf' }}>
               Founder &amp; Developer &bull; B.Tech Cybersecurity Student (2nd Year) &bull; SRHU
               Dehradun
             </p>
-            <p className="sub" style={{ color: '#e2e8f0', fontSize: '14.5px', maxWidth: '780px' }}>
+            <p style={{ color: '#e2e8f0', fontSize: '14.5px', maxWidth: '780px', margin: '0 0 14px' }}>
               Pavitra was conceived and engineered from the ground up with one clear educational
               mission: professional cybersecurity tools like Nmap and Wireshark/TShark expose raw
-              technical noise that overwhelms learners. Pavitra closes that gap by combining
-              real reconnaissance, live traffic inspection, localhost attack labs, and an entire
-              simulated Google-scale enterprise (<strong>Zoloto</strong>) with live node-to-node
-              visuals, guided Red &amp; Blue hands-on terminals, and bilingual mentorship from{' '}
+              technical noise that overwhelms learners. Pavitra closes that gap by pairing real
+              reconnaissance, packet forensics, localhost attack labs, and the 15-domain{' '}
+              <strong>Zoloto Cyber Range</strong> with structured{' '}
+              <strong>Lab Journal Monographs</strong> and interactive guidance from{' '}
               <strong>DRISHTI AI</strong>.
             </p>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', marginTop: '14px' }}>
-              <span className="badge ok">Role: Founder &amp; Developer</span>
-              <span className="badge ok">Program: B.Tech Cybersecurity (2nd Year)</span>
-              <span className="badge">Repository: github.com/Rishi0cybertech/Pavitra</span>
+              <span
+                className="badge"
+                style={{ background: '#162026', color: '#99f6e4', borderColor: '#0d9488' }}
+              >
+                Role: Founder &amp; Developer
+              </span>
+              <span
+                className="badge"
+                style={{ background: '#162026', color: '#99f6e4', borderColor: '#0d9488' }}
+              >
+                Program: B.Tech Cybersecurity (2nd Year)
+              </span>
+              <span
+                className="badge"
+                style={{ background: '#162026', color: '#f1f5f9', borderColor: '#334155' }}
+              >
+                Repository: github.com/Rishi0cybertech/Pavitra
+              </span>
             </div>
           </div>
         </div>
@@ -48,10 +77,10 @@ export default function AboutPage() {
       {/* Suite Pillars */}
       <Scroll3DReveal delayMs={80}>
         <section className="card glass-prism">
-          <h2>Pavitra Architecture &amp; Learning Ecosystem</h2>
+          <h2>Pavitra Architecture &amp; Research Pillars</h2>
           <p className="sub">
-            Five integrated layers designed to teach offensive techniques, defensive remediation, and
-            protocol behavior simultaneously.
+            Five integrated modules combining operational tooling with structured academic-style
+            journal explanations:
           </p>
 
           <div className="grid">
@@ -107,7 +136,7 @@ export default function AboutPage() {
                 </h3>
                 <p className="sub">
                   A Google-style enterprise across 15 subdomains with hands-on Red &amp; Blue guided
-                  terminals and real-time animated node-to-node visuals.
+                  terminals and animated node-to-node packet flow visuals.
                 </p>
               </div>
               <Link href="/zoloto/" className="link-btn">
@@ -118,15 +147,15 @@ export default function AboutPage() {
             <div className="lab-card">
               <div>
                 <h3>
-                  5. DRISHTI AI <span className="pill up">EN &amp; HI Mentor</span>
+                  5. Lab Journal &amp; DRISHTI <span className="pill up">EN &amp; HI</span>
                 </h3>
                 <p className="sub">
-                  Freely movable &amp; resizable local mentor dialogue explaining the Why/Reason,
-                  MITRE ATT&amp;CK/CWE Technique, Impact, and defensive fixes interactively.
+                  Detailed engineering monographs per lab alongside the freely movable DRISHTI AI
+                  mentor panel explaining Why, Technique, Impact, and Fix.
                 </p>
               </div>
-              <Link href="/zoloto/" className="link-btn">
-                Try with DRISHTI
+              <Link href="/journal/" className="link-btn">
+                Read Lab Journal
               </Link>
             </div>
           </div>
@@ -172,8 +201,8 @@ export default function AboutPage() {
           <strong>Founder &amp; Developer:</strong> Rishi Gauttam &bull; B.Tech Cybersecurity Student
           (2nd Year), SRHU Dehradun
         </span>
-        <Link href="/" style={{ color: '#38bdf8', textDecoration: 'none', fontWeight: 700 }}>
-          &larr; Back to Overview
+        <Link href="/" style={{ color: '#0d9488', textDecoration: 'none', fontWeight: 700 }}>
+          &larr; Back to Home
         </Link>
       </footer>
     </div>

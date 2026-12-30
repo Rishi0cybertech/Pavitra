@@ -293,8 +293,8 @@ export default function DrishtiAssistant({
         }}
         style={{
           padding: '10px 12px',
-          background: 'linear-gradient(90deg, rgba(22, 34, 66, 0.96), rgba(30, 27, 75, 0.94))',
-          borderBottom: '1px solid rgba(56, 189, 248, 0.3)',
+          background: 'linear-gradient(90deg, #0b1013 0%, #152126 100%)',
+          borderBottom: '1px solid rgba(20, 184, 166, 0.35)',
           display: 'flex',
           flexWrap: 'wrap',
           alignItems: 'center',
@@ -306,16 +306,16 @@ export default function DrishtiAssistant({
           <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true">
             <defs>
               <linearGradient id="drishtiOrbGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#38bdf8" />
-                <stop offset="100%" stopColor="#a855f7" />
+                <stop offset="0%" stopColor="#99f6e4" />
+                <stop offset="100%" stopColor="#0d9488" />
               </linearGradient>
             </defs>
             <circle cx="16" cy="16" r="14" fill="url(#drishtiOrbGrad)" opacity="0.22" />
             <circle cx="16" cy="16" r="11" stroke="url(#drishtiOrbGrad)" strokeWidth="2" fill="none" />
-            <circle cx="16" cy="16" r="5" fill="#38bdf8" />
+            <circle cx="16" cy="16" r="5" fill="#2dd4bf" />
           </svg>
           <div>
-            <div style={{ fontWeight: 800, fontSize: '13.5px', color: '#7dd3fc' }}>
+            <div style={{ fontWeight: 800, fontSize: '13.5px', color: '#99f6e4' }}>
               DRISHTI AI &bull; Moveable Mentor
             </div>
             <div style={{ fontSize: '10.5px', color: '#94a3b8' }}>
@@ -332,9 +332,9 @@ export default function DrishtiAssistant({
               onClick={() => applyPreset(p)}
               title={`Resize box to ${p}`}
               style={{
-                background: preset === p ? '#38bdf8' : '#0f172a',
-                color: preset === p ? '#041224' : '#cbd5e1',
-                border: '1px solid #334155',
+                background: preset === p ? '#14b8a6' : '#0f171c',
+                color: preset === p ? '#041214' : '#cbd5e1',
+                border: '1px solid #263238',
                 borderRadius: '6px',
                 padding: '2px 7px',
                 fontSize: '11px',
@@ -561,8 +561,8 @@ export default function DrishtiAssistant({
         onSubmit={handleSubmit}
         style={{
           padding: '8px 26px 8px 10px',
-          borderTop: '1px solid #25355a',
-          background: '#091124',
+          borderTop: '1px solid #263238',
+          background: '#0b1013',
           display: 'flex',
           gap: '6px',
         }}
@@ -578,9 +578,9 @@ export default function DrishtiAssistant({
           }
           style={{
             flex: 1,
-            background: '#030712',
-            color: '#e2e8f0',
-            border: '1px solid #334155',
+            background: '#06090b',
+            color: '#f1f5f9',
+            border: '1px solid #263238',
             borderRadius: '8px',
             padding: '7px 10px',
             fontSize: '12px',
@@ -591,8 +591,8 @@ export default function DrishtiAssistant({
           type="submit"
           disabled={asking || !question.trim()}
           style={{
-            background: 'linear-gradient(180deg, #38bdf8, #0284c7)',
-            color: '#041224',
+            background: 'linear-gradient(180deg, #14b8a6, #0d9488)',
+            color: '#ffffff',
             border: 'none',
             borderRadius: '8px',
             padding: '0 14px',

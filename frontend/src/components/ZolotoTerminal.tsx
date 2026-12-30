@@ -223,10 +223,10 @@ export default function ZolotoTerminal({
     <section
       className="z-card"
       style={{
-        background: 'linear-gradient(155deg, #0b1224 0%, #050914 100%)',
-        color: '#e2e8f0',
-        border: '1px solid rgba(56, 189, 248, 0.35)',
-        boxShadow: '0 20px 48px rgba(2, 6, 23, 0.25)',
+        background: 'linear-gradient(155deg, #0c1114 0%, #070a0c 100%)',
+        color: '#f1f5f9',
+        border: '1px solid rgba(20, 184, 166, 0.42)',
+        boxShadow: '0 20px 48px rgba(12, 17, 20, 0.25)',
       }}
     >
       <div
@@ -240,7 +240,7 @@ export default function ZolotoTerminal({
         }}
       >
         <div>
-          <div style={{ fontSize: '11px', fontWeight: 800, color: '#38bdf8', letterSpacing: '0.6px' }}>
+          <div style={{ fontSize: '11px', fontWeight: 800, color: '#2dd4bf', letterSpacing: '0.6px' }}>
             TRY WITH YOUR HANDS &bull; ISOLATED {role.toUpperCase()} TERMINAL
           </div>
           <h3 style={{ margin: '2px 0 0', fontSize: '16.5px', color: '#ffffff' }}>
@@ -354,8 +354,8 @@ export default function ZolotoTerminal({
           display: 'flex',
           alignItems: 'center',
           gap: '8px',
-          background: '#02050d',
-          border: '1px solid rgba(96, 132, 204, 0.45)',
+          background: '#06090b',
+          border: '1px solid #263238',
           borderRadius: '10px',
           padding: '8px 12px',
         }}
@@ -365,7 +365,7 @@ export default function ZolotoTerminal({
             fontFamily: 'monospace',
             fontSize: '12.5px',
             fontWeight: 700,
-            color: role === 'red' ? '#fb7185' : role === 'blue' ? '#38bdf8' : '#34d399',
+            color: role === 'red' ? '#fda4af' : role === 'blue' ? '#2dd4bf' : '#6ee7b7',
             whiteSpace: 'nowrap',
           }}
         >
@@ -389,9 +389,9 @@ export default function ZolotoTerminal({
         />
         <button
           type="submit"
-          className="primary"
+          className="link-btn"
           disabled={running || !input.trim()}
-          style={{ padding: '7px 14px', fontSize: '12.5px' }}
+          style={{ padding: '7px 15px', fontSize: '12.5px' }}
         >
           {running ? 'Running...' : 'Run'}
         </button>

@@ -3,6 +3,8 @@
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import Navbar from '@/components/Navbar';
 import PermissionModal from '@/components/PermissionModal';
+import Scroll3DReveal from '@/components/Scroll3DReveal';
+import LabJournalNote, { JournalFieldNote } from '@/components/LabJournalNote';
 import { getLabToken } from '@/lib/api';
 
 interface StreamEvent {
@@ -12,6 +14,22 @@ interface StreamEvent {
   report_url?: string;
   exit_code?: number;
 }
+
+const NPATH_JOURNAL: JournalFieldNote = {
+  volume: 'Lab Journal Entry 01 • NPath Reconnaissance',
+  title: 'Network Audit Pipeline & Algorithmic Port Risk Scoring',
+  abstract:
+    'Documents how NPath wraps Nmap service detection with safe target parsing, contextualizes open ports against a 19-service database, and produces reproducible PDF reports.',
+  objective:
+    'Discover genuinely open TCP/UDP services across single hosts or bounded subnets without allowing CLI argument injection (`-iL`, `--script`).',
+  mechanism:
+    'validate_target() strips unsafe inputs and enforces CIDR limits (`>= /16` IPv4); scanner.py parses Nmap output and analyzer.py computes a 0–100 score graded A–F.',
+  evidence:
+    'Verified `--script=evil` rejection, dynamic `/tcp` & `/udp` banner escaping, and downloadable multi-host PDF audits saved under `NPATH/reports/`.',
+  remediation:
+    'Disable unauthenticated management ports (21, 23, 3389, 5900), restrict database sockets (3306, 5432, 6379) to loopback/private VPCs, and enforce TLS.',
+  accent: 'sea',
+};
 
 export default function NPathPage() {
   const [target, setTarget] = useState('127.0.0.1');
@@ -159,6 +177,10 @@ export default function NPathPage() {
           </div>
         )}
       </section>
+
+      <Scroll3DReveal delayMs={80}>
+        <LabJournalNote note={NPATH_JOURNAL} />
+      </Scroll3DReveal>
 
       <PermissionModal
         open={permOpen}

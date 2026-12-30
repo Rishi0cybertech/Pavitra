@@ -6,12 +6,13 @@ import { useEffect, useState } from 'react';
 import { SystemDiagnostics } from '@/lib/api';
 
 const NAV_ITEMS = [
-  { href: '/', label: 'Overview' },
+  { href: '/', label: 'Home' },
   { href: '/npath/', label: 'NPath' },
   { href: '/wavetrace/', label: 'WaveTrace' },
   { href: '/netra/', label: 'NETRA' },
-  { href: '/zoloto/', label: 'Zoloto Sandbox' },
-  { href: '/about/', label: 'About & Founder' },
+  { href: '/zoloto/', label: 'Zoloto' },
+  { href: '/journal/', label: 'Lab Journal' },
+  { href: '/about/', label: 'About' },
 ];
 
 export default function Navbar() {
@@ -45,9 +46,9 @@ export default function Navbar() {
           P
         </div>
         <div>
-          <h1 className="brand-title">PAVITRA // 3D Cyber Suite</h1>
+          <h1 className="brand-title">PAVITRA // Security Suite</h1>
           <p className="brand-sub">
-            By Rishi Gauttam &bull; NPath &bull; WaveTrace &bull; NETRA &bull; Zoloto + DRISHTI AI
+            Founder: Rishi Gauttam &bull; Research Journal &amp; Interactive Cyber Range
           </p>
         </div>
       </Link>

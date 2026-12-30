@@ -3,6 +3,8 @@
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import Navbar from '@/components/Navbar';
 import PermissionModal from '@/components/PermissionModal';
+import Scroll3DReveal from '@/components/Scroll3DReveal';
+import LabJournalNote, { JournalFieldNote } from '@/components/LabJournalNote';
 import { getLabToken } from '@/lib/api';
 
 interface StreamEvent {
@@ -12,6 +14,22 @@ interface StreamEvent {
   report_url?: string;
   exit_code?: number;
 }
+
+const WAVETRACE_JOURNAL: JournalFieldNote = {
+  volume: 'Lab Journal Entry 02 • WaveTrace Forensics',
+  title: 'Live Packet Classification, Cleartext Exposure & Session Risk Calibration',
+  abstract:
+    'Documents how WaveTrace captures real interface traffic via TShark, handles IPv4/IPv6/ARP dissection cleanly, and flags plaintext credentials passing across the wire.',
+  objective:
+    'Correlate live exploits (e.g., Anonymous FTP or Open Redis) with the exact wire frames observed on `lo` or Ethernet interfaces.',
+  mechanism:
+    'capture.py strictly validates interface & packet bounds (1–10000), closes LiveCapture inside finally blocks, and maps 12 protocols via protocol_intel.json.',
+  evidence:
+    'Suspicious-packet counters triggered by cleartext protocols (FTP/Telnet/HTTP) and non-root capture elevation via pkexec/UAC.',
+  remediation:
+    'Enforce TLS 1.3 for web/API gateways, SSH/SFTP for file & shell sessions, and monitor anomalous internal broadcasts (ARP/mDNS).',
+  accent: 'obsidian',
+};
 
 export default function WaveTracePage() {
   const [interfaces, setInterfaces] = useState<string[]>([]);
@@ -193,6 +211,10 @@ export default function WaveTracePage() {
           </div>
         )}
       </section>
+
+      <Scroll3DReveal delayMs={80}>
+        <LabJournalNote note={WAVETRACE_JOURNAL} />
+      </Scroll3DReveal>
 
       <PermissionModal
         open={permOpen}

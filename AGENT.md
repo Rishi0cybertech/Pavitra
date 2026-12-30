@@ -72,8 +72,8 @@ Pavitra/
 │   ├── next.config.mjs        # Static export (`out/`) + dev API rewrites to :5050
 │   └── src/
 │       ├── lib/api.ts         # Typed API client + auto X-Lab-Token fetching
-│       ├── components/        # Navbar, Scroll3DReveal, PermissionModal, DrishtiAssistant, ZolotoWorkspace, ZolotoFlowDiagram, ZolotoTerminal
-│       └── app/               # /, /npath/, /wavetrace/, /netra/, /zoloto/, /about/
+│       ├── components/        # Navbar, Scroll3DReveal, LabJournalNote, PermissionModal, DrishtiAssistant, ZolotoWorkspace, ZolotoFlowDiagram, ZolotoTerminal
+│       └── app/               # /, /npath/, /wavetrace/, /netra/, /zoloto/, /journal/, /about/
 │
 ├── pavitra.py                 # Unified Windows/Linux terminal & browser launcher
 ├── pavitra_web.py             # Localhost Flask API + Next.js static server (127.0.0.1:5050)

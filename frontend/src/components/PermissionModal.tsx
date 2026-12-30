@@ -22,10 +22,22 @@ export default function PermissionModal({
   return (
     <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="perm-title">
       <div className="modal-card">
-        <h3 id="perm-title" style={{ margin: '0 0 8px', color: 'var(--accent)', fontSize: '18px' }}>
-          Terminal Execution Permission &mdash; {toolName}
+        <div
+          style={{
+            fontSize: '11px',
+            fontWeight: 800,
+            textTransform: 'uppercase',
+            letterSpacing: '0.6px',
+            color: '#0d9488',
+            marginBottom: '4px',
+          }}
+        >
+          Explicit Execution Consent
+        </div>
+        <h3 id="perm-title" style={{ margin: '0 0 8px', color: '#0c1114', fontSize: '19px', fontWeight: 800 }}>
+          Terminal Permission &mdash; {toolName}
         </h3>
-        <p className="sub" style={{ marginBottom: '10px', color: 'var(--text)' }}>
+        <p className="sub" style={{ marginBottom: '10px', color: '#334155' }}>
           {description}
         </p>
         <div className="cmd-box">{commandPreview}</div>

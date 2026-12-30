@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
 import DrishtiAssistant from '@/components/DrishtiAssistant';
+import LabJournalNote from '@/components/LabJournalNote';
 import ZolotoFlowDiagram from '@/components/ZolotoFlowDiagram';
 import ZolotoTerminal from '@/components/ZolotoTerminal';
 import { ZolotoDomain, ZolotoFlowTrace, ZolotoSnapshot, postJson } from '@/lib/api';
@@ -1279,36 +1280,57 @@ export default function ZolotoWorkspace() {
               </div>
             </section>
           )}
+
+          {/* Per-Domain Journal Monograph */}
+          {activeDomain && (
+            <LabJournalNote
+              note={{
+                volume: `Zoloto Domain Monograph • ${activeDomain.domain} (TCP/${activeDomain.port})`,
+                title: `${activeDomain.name}: ${activeDomain.vuln.title}`,
+                abstract: `${activeDomain.tagline}. Documented here for beginner analysis under ${activeDomain.vuln.cwe} and ${activeDomain.vuln.owasp}.`,
+                objective: `Examine ${activeDomain.service} behavior on ${activeDomain.vuln.endpoint} and compare offensive vs. defensive workflows.`,
+                mechanism: activeDomain.vuln.why_reason,
+                evidence: `${activeDomain.blue_action.siem_indicator} | Wire: ${activeDomain.blue_action.network_indicator}`,
+                remediation: activeDomain.blue_action.patch_summary,
+                accent: 'sea',
+              }}
+            />
+          )}
         </main>
       </div>
 
       <footer
         style={{
           borderTop: '1px solid #e2e8f0',
-          background: 'rgba(255, 255, 255, 0.85)',
+          background: 'rgba(255, 255, 255, 0.9)',
           padding: '14px 26px',
           display: 'flex',
           flexWrap: 'wrap',
           justifyContent: 'space-between',
           gap: '10px',
           fontSize: '12.5px',
-          color: '#5f6368',
+          color: '#526071',
         }}
       >
         <span>
           <strong>Zoloto Enterprise Cyber Range</strong> &bull; Part of Pavitra Suite &bull;
           Founder &amp; Developer: <strong>Rishi Gauttam</strong> (B.Tech Cybersecurity, 2nd Year)
         </span>
-        <Link href="/about/" style={{ color: '#1a73e8', textDecoration: 'none', fontWeight: 600 }}>
-          About Pavitra &amp; Founder
-        </Link>
+        <span style={{ display: 'flex', gap: '16px' }}>
+          <Link href="/journal/" style={{ color: '#0d9488', textDecoration: 'none', fontWeight: 700 }}>
+            Lab Journal
+          </Link>
+          <Link href="/about/" style={{ color: '#0c1114', textDecoration: 'none', fontWeight: 700 }}>
+            About Pavitra &amp; Founder
+          </Link>
+        </span>
       </footer>
 
       {/* Role Selection Modal before entering Zoloto or when clicking Switch Role */}
       {roleModalOpen && (
         <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="zoloto-role-title">
-          <div className="modal-card" style={{ maxWidth: '760px', color: 'var(--text)' }}>
-            <h2 id="zoloto-role-title" style={{ margin: '0 0 6px', color: 'var(--accent)' }}>
+          <div className="modal-card" style={{ maxWidth: '760px' }}>
+            <h2 id="zoloto-role-title" style={{ margin: '0 0 6px', color: '#0c1114' }}>
               Enter Zoloto Enterprise Sandbox (15 Google-Scale Domains)
             </h2>
             <p className="sub" style={{ marginBottom: '14px' }}>
@@ -1323,11 +1345,12 @@ export default function ZolotoWorkspace() {
                 gap: '8px',
                 marginBottom: '16px',
                 padding: '10px 12px',
-                background: 'var(--panel-alt)',
-                border: '1px solid var(--border)',
-                borderRadius: '8px',
+                background: '#f1f5f9',
+                border: '1px solid #cbd5e1',
+                borderRadius: '10px',
                 cursor: 'pointer',
                 fontSize: '13.5px',
+                color: '#0f172a',
               }}
             >
               <input
@@ -1342,9 +1365,9 @@ export default function ZolotoWorkspace() {
             </label>
 
             <div className="grid">
-              <div className="lab-card" style={{ borderColor: '#7f1d1d' }}>
+              <div className="lab-card" style={{ borderColor: '#dc2626' }}>
                 <div>
-                  <h3 style={{ color: '#f87171' }}>Red Team (Attacker)</h3>
+                  <h3 style={{ color: '#b91c1c' }}>Red Team (Attacker)</h3>
                   <p className="sub">
                     You manually run recon and craft payloads against all 15 Zoloto domains (SQLi,
                     XSS, SSRF, CWE-78 RCE, Redis, IAM, Supply Chain) to capture flags while Blue
@@ -1361,9 +1384,9 @@ export default function ZolotoWorkspace() {
                 </button>
               </div>
 
-              <div className="lab-card" style={{ borderColor: '#0284c7' }}>
+              <div className="lab-card" style={{ borderColor: '#0c1114' }}>
                 <div>
-                  <h3 style={{ color: '#38bdf8' }}>Blue Team (Defender)</h3>
+                  <h3 style={{ color: '#0c1114' }}>Blue Team (Defender)</h3>
                   <p className="sub">
                     Automated Red Team attacks Zoloto domains in real time. You inspect SIEM/packet
                     telemetry, patch root causes across services, and block attacker IPs at the WAF.
@@ -1379,9 +1402,9 @@ export default function ZolotoWorkspace() {
                 </button>
               </div>
 
-              <div className="lab-card" style={{ borderColor: '#059669' }}>
+              <div className="lab-card" style={{ borderColor: '#0d9488' }}>
                 <div>
-                  <h3 style={{ color: '#34d399' }}>Normal User (Watch Both Teams)</h3>
+                  <h3 style={{ color: '#0f766e' }}>Normal User (Watch Both Teams)</h3>
                   <p className="sub">
                     Browse Zoloto Search, Mail, Drive, Cloud, and Pay as an employee while BOTH
                     Red and Blue teams operate automatically so students learn how defense works.
