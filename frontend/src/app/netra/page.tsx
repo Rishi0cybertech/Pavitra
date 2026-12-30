@@ -84,10 +84,10 @@ export default function NetraPage() {
   };
 
   return (
-    <div className="wrap">
+    <div className="wrap fade-in-up">
       <Navbar />
 
-      <section className="card">
+      <section className="card glass-prism">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
           <div>
             <h2>NETRA // Exploitation Labs &amp; Zoloto Enterprise Cyber Range</h2>

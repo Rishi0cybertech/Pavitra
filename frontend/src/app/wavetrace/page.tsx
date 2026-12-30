@@ -110,10 +110,10 @@ export default function WaveTracePage() {
   } ${makeReport ? '--report' : '--no-report'} --yes`;
 
   return (
-    <div className="wrap">
+    <div className="wrap fade-in-up">
       <Navbar />
 
-      <section className="card">
+      <section className="card glass-prism">
         <h2>WaveTrace // Live Packet Capture &amp; TShark Analyzer</h2>
         <p className="sub">
           Inspect live HTTP, DNS, TCP/UDP traffic on Windows &amp; Linux interfaces. Uses GUI/pkexec

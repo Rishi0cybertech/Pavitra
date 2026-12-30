@@ -97,10 +97,10 @@ export default function NPathPage() {
   }`;
 
   return (
-    <div className="wrap">
+    <div className="wrap fade-in-up">
       <Navbar />
 
-      <section className="card">
+      <section className="card glass-prism">
         <h2>NPath // Network Audit &amp; Reconnaissance</h2>
         <p className="sub">
           Safely validates targets on the backend, streams Nmap service discovery over SSE, and

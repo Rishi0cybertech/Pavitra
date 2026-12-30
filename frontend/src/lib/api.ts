@@ -93,12 +93,32 @@ export interface ZolotoEvent {
   source_ip: string;
 }
 
+export interface ZolotoFlowHop {
+  from: string;
+  to: string;
+  label: string;
+}
+
+export interface ZolotoFlowTrace {
+  id: number;
+  domain_id: string;
+  domain: string;
+  kind: 'recon' | 'sniff' | 'exploit' | 'blocked' | 'inspect' | 'patch' | 'block' | 'user' | 'idle';
+  actor: 'RED' | 'BLUE' | 'USER' | 'SYSTEM';
+  title: string;
+  path: string[];
+  hops: ZolotoFlowHop[];
+  summary: string;
+  next_hint: string;
+}
+
 export interface ZolotoSnapshot {
   role: 'red' | 'blue' | 'normal' | null;
   guided: boolean;
   auto_running: boolean;
   tick_count: number;
   blocked_ips: string[];
+  last_flow?: ZolotoFlowTrace;
   stats: {
     total_domains: number;
     compromised: number;
@@ -109,6 +129,14 @@ export interface ZolotoSnapshot {
   };
   domains: ZolotoDomain[];
   events: ZolotoEvent[];
+}
+
+export interface ZolotoTerminalResult {
+  command: string;
+  exit_code: number;
+  lines: string[];
+  flow_trace: ZolotoFlowTrace;
+  state: ZolotoSnapshot;
 }
 
 export interface DrishtiGuidance {

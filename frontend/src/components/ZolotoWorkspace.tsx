@@ -3,7 +3,9 @@
 import Link from 'next/link';
 import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
 import DrishtiAssistant from '@/components/DrishtiAssistant';
-import { ZolotoDomain, ZolotoSnapshot, postJson } from '@/lib/api';
+import ZolotoFlowDiagram from '@/components/ZolotoFlowDiagram';
+import ZolotoTerminal from '@/components/ZolotoTerminal';
+import { ZolotoDomain, ZolotoFlowTrace, ZolotoSnapshot, postJson } from '@/lib/api';
 
 type RoleOption = 'red' | 'blue' | 'normal';
 
@@ -29,6 +31,8 @@ function renderDomainStatusDot(d: ZolotoDomain) {
 
 export default function ZolotoWorkspace() {
   const [snapshot, setSnapshot] = useState<ZolotoSnapshot | null>(null);
+  const [liveFlow, setLiveFlow] = useState<ZolotoFlowTrace | undefined>(undefined);
+  const [externalCmd, setExternalCmd] = useState<{ seq: number; cmd: string } | null>(null);
   const [selectedId, setSelectedId] = useState<string>('search');
   const [launcherOpen, setLauncherOpen] = useState(false);
   const [roleModalOpen, setRoleModalOpen] = useState(false);
@@ -865,6 +869,75 @@ export default function ZolotoWorkspace() {
         </aside>
 
         <main>
+          {/* Beginner Mission Strip & Active Threat Quick-Jumps */}
+          {activeDomain && snapshot && (
+            <section
+              className="z-card"
+              style={{
+                background: 'linear-gradient(135deg, #ffffff 0%, #eff6ff 100%)',
+                borderColor: 'rgba(66, 133, 244, 0.35)',
+                padding: '16px 20px',
+              }}
+            >
+              <div
+                style={{
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  gap: '10px',
+                }}
+              >
+                <div>
+                  <span
+                    style={{
+                      fontSize: '11px',
+                      fontWeight: 800,
+                      textTransform: 'uppercase',
+                      letterSpacing: '0.6px',
+                      color: '#1a73e8',
+                    }}
+                  >
+                    Beginner Briefing &bull; {activeDomain.domain}
+                  </span>
+                  <div style={{ fontSize: '14.5px', fontWeight: 700, color: '#202124', marginTop: '2px' }}>
+                    {activeDomain.name}: {activeDomain.tagline}
+                  </div>
+                  <div style={{ fontSize: '12.5px', color: '#475569', marginTop: '3px' }}>
+                    {currentRole === 'red'
+                      ? `Goal: Scan ${activeDomain.domain}, inspect traffic, and exploit ${activeDomain.vuln.endpoint} safely using the terminal below.`
+                      : currentRole === 'blue'
+                        ? `Goal: Spot automated Red Team breaches, inspect SIEM/packets, patch ${activeDomain.vuln.cwe}, and block attacker IP at the Edge WAF.`
+                        : `Student Watch Mode: Use ${activeDomain.name} normally or run 'ping ${activeDomain.id}' while watching Red & Blue nodes below!`}
+                  </div>
+                </div>
+
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+                  {snapshot.domains
+                    .filter((d) => d.state.compromised || d.state.under_attack)
+                    .slice(0, 3)
+                    .map((d) => (
+                      <button
+                        key={d.id}
+                        type="button"
+                        className="z-btn"
+                        style={{
+                          padding: '5px 10px',
+                          fontSize: '11.5px',
+                          borderColor: '#fca5a5',
+                          background: '#fef2f2',
+                          color: '#b91c1c',
+                        }}
+                        onClick={() => setSelectedId(d.id)}
+                      >
+                        &#9888; {d.short} Alert
+                      </button>
+                    ))}
+                </div>
+              </div>
+            </section>
+          )}
+
           {statusMsg && (
             <div
               style={{
@@ -872,7 +945,7 @@ export default function ZolotoWorkspace() {
                 border: '1px solid #aecbfa',
                 color: '#174ea6',
                 padding: '10px 14px',
-                borderRadius: '8px',
+                borderRadius: '10px',
                 marginBottom: '12px',
                 fontSize: '13.5px',
               }}
@@ -887,7 +960,7 @@ export default function ZolotoWorkspace() {
                 border: '1px solid #f6aea9',
                 color: '#a50e0e',
                 padding: '10px 14px',
-                borderRadius: '8px',
+                borderRadius: '10px',
                 marginBottom: '12px',
                 fontSize: '13.5px',
               }}
@@ -897,6 +970,36 @@ export default function ZolotoWorkspace() {
           )}
 
           {activeDomain && renderDomainContent(activeDomain)}
+
+          {/* Live Animated Node-to-Node Traffic & Execution Pipeline */}
+          {activeDomain && snapshot && (
+            <ZolotoFlowDiagram
+              domain={activeDomain}
+              flow={
+                liveFlow && snapshot.last_flow && liveFlow.id >= snapshot.last_flow.id
+                  ? liveFlow
+                  : snapshot.last_flow || liveFlow
+              }
+              blockedIps={snapshot.blocked_ips}
+              role={currentRole}
+              onQuickCommand={(cmd) =>
+                setExternalCmd((prev) => ({ seq: (prev?.seq || 0) + 1, cmd }))
+              }
+            />
+          )}
+
+          {/* Try With Your Hands — Isolated Red / Blue / Student Guided Terminal */}
+          {activeDomain && snapshot?.role && (
+            <ZolotoTerminal
+              domain={activeDomain}
+              role={currentRole}
+              externalCommand={externalCmd}
+              onUpdate={(nextSnap, flow) => {
+                setSnapshot(nextSnap);
+                if (flow) setLiveFlow(flow);
+              }}
+            />
+          )}
 
           {/* Security Lab Workbench tailored to active role */}
           {activeDomain && snapshot?.role && (

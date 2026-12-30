@@ -884,3 +884,60 @@ table.data-table th { color: var(--muted); font-size: 11.5px; text-transform: up
     0 0 20px rgba(56, 189, 248, 0.25);
 }
 .drishti-pill-fab:active { cursor: grabbing; }
+
+/* ── Scroll-Triggered 3D Reveals & Liquid Glassmorphism ──────────────────── */
+.scroll-3d-reveal {
+  opacity: 0;
+  transform: perspective(1200px) translateY(34px) rotateX(9deg) scale(0.965);
+  transform-origin: center top;
+  transition:
+    opacity 0.65s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.72s cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform, opacity;
+}
+.scroll-3d-reveal.in-view {
+  opacity: 1;
+  transform: perspective(1200px) translateY(0px) rotateX(0deg) scale(1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .scroll-3d-reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
+
+.glass-prism {
+  background: linear-gradient(150deg, rgba(20, 34, 68, 0.68) 0%, rgba(9, 16, 35, 0.86) 100%) !important;
+  backdrop-filter: blur(22px) saturate(165%) !important;
+  border: 1px solid rgba(148, 163, 184, 0.24) !important;
+  border-top: 1px solid rgba(224, 242, 254, 0.38) !important;
+  box-shadow:
+    0 26px 60px rgba(2, 6, 23, 0.68),
+    0 0 36px rgba(56, 189, 248, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
+}
+
+.loop-step-card {
+  position: relative;
+  padding: 16px;
+  border-radius: 14px;
+  background: linear-gradient(155deg, rgba(28, 44, 82, 0.68), rgba(11, 18, 38, 0.88));
+  border: 1px solid rgba(96, 165, 250, 0.28);
+  border-top: 1px solid rgba(255, 255, 255, 0.2);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 14px 30px rgba(2, 6, 23, 0.5);
+  transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+}
+.loop-step-card:hover {
+  transform: perspective(900px) translateY(-6px) rotateX(3deg);
+  border-color: rgba(56, 189, 248, 0.65);
+  box-shadow: 0 22px 42px rgba(2, 6, 23, 0.65), 0 0 22px rgba(56, 189, 248, 0.2);
+}
+
+@keyframes dashFlow {
+  to { stroke-dashoffset: -26; }
+}
+.flow-edge-active {
+  animation: dashFlow 0.9s linear infinite;
+}

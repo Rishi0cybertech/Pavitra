@@ -1109,6 +1109,22 @@ def api_zoloto_normal_interact():
         return jsonify({"error": str(exc)}), 400
 
 
+@app.route("/api/zoloto/terminal", methods=["POST"])
+def api_zoloto_terminal():
+    ok, err = verify_lab_request(LAB_TOKEN, WEB_PORT)
+    if not ok:
+        abort(403, description=err)
+    payload = request.get_json(silent=True) or {}
+    try:
+        result = ZOLOTO_SANDBOX.run_terminal(
+            payload.get("domain_id", "search"),
+            payload.get("command", ""),
+        )
+        return jsonify(result)
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+
+
 @app.route("/api/drishti/guide", methods=["POST"])
 def api_drishti_guide():
     ok, err = verify_lab_request(LAB_TOKEN, WEB_PORT)
